@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the paper below."
+title: "MöbiusAdam: Adaptive Optimization on the Matrix Ball for Long-Memory Models"
+type: software
+authors:
+  - name: "Anonymous Authors"
+license: MIT
+repository-code: "https://github.com/Hik289/manifold_ball_optimization"
+keywords:
+  - optimization
+  - Riemannian optimization
+  - matrix ball
+  - contractive weights
+  - linear recurrences
+preferred-citation:
+  type: generic
+  title: "MöbiusAdam: Adaptive Optimization on the Matrix Ball for Long-Memory Models"
+  authors:
+    - name: "Anonymous Authors"
+  year: 2027
+  notes: "Under review at ICML 2027"

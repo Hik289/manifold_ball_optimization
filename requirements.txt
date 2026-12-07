@@ -1,0 +1,10 @@
+torch>=2.0
+numpy>=1.24
+scipy>=1.10
+matplotlib>=3.5
+torchvision>=0.15
+pandas>=1.5
+pytest>=7.0
+
+# only for the implicit-graph pilot (experiments/pilots/run_ignn.py):
+# torch_geometric>=2.3

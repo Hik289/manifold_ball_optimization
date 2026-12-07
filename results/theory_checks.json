@@ -1,0 +1,57 @@
+{
+ "step": {
+  "rel_err_length": 6.334642203350577e-10,
+  "rel_err_chart": 1.601470049882038e-10,
+  "max_norm": 0.9999999510862607
+ },
+ "frame": {
+  "isometry": 1.8762769116165146e-12,
+  "composition": 3.221162087449163e-14,
+  "equivariance": 2.5036530093537724e-12
+ },
+ "memory": {
+  "lipschitz_max_ratio": 0.531312954037548,
+  "flat_min_ratio": 0.9999999999973708,
+  "step_max_ratio": 0.3893386097989177
+ },
+ "reduction": {
+  "steps": 300,
+  "max_singular_value_gap": 5.551115123125783e-16,
+  "max_form_gap": 2.699890202865327e-15
+ },
+ "solver": {
+  "a": 1.0000000000000002,
+  "rows": [
+   {
+    "radius": 0.5,
+    "measured": 24,
+    "bound": 24
+   },
+   {
+    "radius": 1.0,
+    "measured": 68,
+    "bound": 68
+   },
+   {
+    "radius": 2.0,
+    "measured": 503,
+    "bound": 503
+   },
+   {
+    "radius": 3.0,
+    "measured": 3716,
+    "bound": 3716
+   },
+   {
+    "radius": 4.0,
+    "measured": 27456,
+    "bound": 27456
+   }
+  ]
+ },
+ "fisher": {
+  "min": 0.9397532624494087,
+  "max": 1.0570527967869907,
+  "n": 24
+ }
+}

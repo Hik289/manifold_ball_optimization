@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "experiments/run_ucr.py", line 111, in <module>
+    s = torch.linalg.svdvals(model.W().detach().double().cpu())
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+torch._C._LinAlgError: linalg.svd: The algorithm failed to converge because the input matrix contained non-finite values.

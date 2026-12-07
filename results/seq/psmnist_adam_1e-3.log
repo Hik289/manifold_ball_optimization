@@ -1,0 +1,23 @@
+<env>/lib/python3.11/site-packages/torchvision/io/image.py:13: UserWarning: Failed to load image Python extension: '<env>/lib/python3.11/site-packages/torchvision/image.so: undefined symbol: _ZN3c104cuda9SetDeviceEi'If you don't plan on using image functionality from `torchvision.io`, you can ignore this warning. Otherwise, there might be something wrong with your environment. Did you have `libjpeg` or `libpng` installed before building `torchvision` from source?
+  warn(
+ep 100 train 0.0957 val 0.8895 test 0.8934 smax 1.22455 smed 0.9329 t 316s
+ep 200 train 0.0813 val 0.8915 test 0.8946 smax 1.25605 smed 0.9499 t 632s
+ep 300 train 0.0613 val 0.8910 test 0.8940 smax 1.25526 smed 0.9570 t 943s
+ep 400 train 0.0448 val 0.8770 test 0.8864 smax 1.23635 smed 0.9591 t 1238s
+ep 500 train 0.0659 val 0.8765 test 0.8879 smax 1.21479 smed 0.9570 t 1534s
+ep 600 train 0.0532 val 0.8855 test 0.8869 smax 1.19313 smed 0.9592 t 1830s
+ep 700 train 0.0496 val 0.8765 test 0.8874 smax 1.18010 smed 0.9613 t 2125s
+ep 800 train 0.0564 val 0.8650 test 0.8771 smax 1.15763 smed 0.9599 t 2421s
+ep 900 train 0.0528 val 0.8745 test 0.8787 smax 1.14360 smed 0.9592 t 2724s
+ep 1000 train 0.0445 val 0.8805 test 0.8851 smax 1.14009 smed 0.9591 t 3089s
+ep 1100 train 0.0586 val 0.8710 test 0.8811 smax 1.13214 smed 0.9569 t 3456s
+ep 1200 train 0.0430 val 0.8685 test 0.8804 smax 1.12816 smed 0.9569 t 3824s
+ep 1300 train 0.0426 val 0.8810 test 0.8758 smax 1.12749 smed 0.9571 t 4191s
+ep 1400 train 0.0411 val 0.8775 test 0.8830 smax 1.13098 smed 0.9557 t 4559s
+ep 1500 train 0.0408 val 0.8765 test 0.8841 smax 1.12765 smed 0.9579 t 4926s
+ep 1600 train 0.0441 val 0.8780 test 0.8759 smax 1.12626 smed 0.9547 t 5294s
+ep 1700 train 0.0354 val 0.8730 test 0.8835 smax 1.13524 smed 0.9568 t 5660s
+ep 1800 train 0.0453 val 0.8760 test 0.8866 smax 1.12935 smed 0.9510 t 6019s
+ep 1900 train 0.0365 val 0.8800 test 0.8860 smax 1.14150 smed 0.9520 t 6388s
+ep 2000 train 0.0239 val 0.8760 test 0.8847 smax 1.12650 smed 0.9507 t 6760s
+DONE {'val': 0.902, 'epoch': 150, 'test_acc': 0.8998, 'test_loss': 0.40354573097229, 'val_loss': 0.4511459197998047}

@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+.venv/
+venv/
+
+# OS and editors
+.DS_Store
+._*
+.idea/
+.vscode/
+*.swp
+
+# datasets, new runs, and figures and tables rebuilt by the scripts
+data/
+runs/
+figures/out/
