@@ -70,15 +70,16 @@ Cramér–Rao covariance of the memory coordinates is $`M^{-1}I`$. For a linear 
 logarithm of a memory timescale.
 
 One CorrelationAdam step for a weight with Euclidean gradient $`G_t`$, constraint radius $`\rho`$ and
-$`\hat W_t=W_t/\rho`$ (with $`P_t,Q_t`$ computed from $`\hat W_t`$, and $`N=mn`$) reads
+$`\hat W_t=W_t/\rho`$ (with $`P_t,Q_t`$ computed from $`\hat W_t`$, and $`N=mn`$) reads, with the steps numbered as in the figure at the top,
 
 ```math
 \begin{aligned}
-\xi_t &= \rho\,P_t^{1/2}\,G_t\,Q_t^{1/2} &&\text{chart gradient}
-\\ m_t &= \beta_1 m_{t-1}+(1-\beta_1)\,\xi_t,\qquad v_t=\beta_2 v_{t-1}+(1-\beta_2)\,\lVert\xi_t\rVert_F^2/N &&\text{Möbius-frame moments}
-\\ u_t &= \hat m_t\big/\big(\sqrt{\hat v_t}+\epsilon\big)=U\Sigma V^\top &&\text{normalized direction}
-\\ Z_t &= \mathrm{Exp}_0(-\eta_t\,u_t)=-U\tanh(\eta_t\Sigma)\,V^\top &&\text{exact geodesic step at the origin}
-\\ \hat W_{t+1} &= \hat W_t\oplus Z_t,\qquad W_{t+1}=\rho\,\hat W_{t+1} &&\text{back to the current point}
+\xi_t &= \rho\,P_t^{1/2}\,G_t\,Q_t^{1/2} &&\text{(1) chart gradient}
+\\ m_t &= \beta_1 m_{t-1}+(1-\beta_1)\,\xi_t &&\text{(2) moments}
+\\ v_t &= \beta_2 v_{t-1}+(1-\beta_2)\,\lVert\xi_t\rVert_F^2/N
+\\ u_t &= \hat m_t\big/\big(\sqrt{\hat v_t}+\epsilon\big)=U\Sigma V^\top
+\\ Z_t &= \mathrm{Exp}_0(-\eta_t\,u_t)=-U\tanh(\eta_t\Sigma)\,V^\top &&\text{(3) geodesic step}
+\\ \hat W_{t+1} &= \hat W_t\oplus Z_t,\qquad W_{t+1}=\rho\,\hat W_{t+1} &&\text{(4) Möbius addition}
 \end{aligned}
 ```
 
@@ -88,7 +89,8 @@ timescale changes by a bounded factor:
 
 ```math
 \lVert W_{t+1}\rVert_2\lt \rho,\qquad
-e^{-2h_t}\le\frac{\tilde\tau_i(\hat W_{t+1})}{\tilde\tau_i(\hat W_t)}\le e^{2h_t}\quad\text{for every } i .
+e^{-2h_t}\le\frac{\tilde\tau_i(\hat W_{t+1})}{\tilde\tau_i(\hat W_t)}\le e^{2h_t}
+\quad\text{for every } i .
 ```
 
 The first moment is kept in the Möbius frame $`\Theta_{A\to B}(X)=P_B^{1/2}P_A^{-1/2}XQ_A^{-1/2}Q_B^{1/2}`$, which is
@@ -153,7 +155,7 @@ Q, _ = torch.linalg.qr(torch.randn(n, n))
 W_star = Q @ torch.diag(1 - 1 / torch.logspace(0.5, 2.5, n)) @ Q.T
 
 
-def run(W, x):                                    # h_{t+1} = W h_t + x_t, all states
+def run(W, x):  # all states of h_{t+1} = W h_t + x_t
     h, hs = torch.zeros(x.shape[0], n), []
     for t in range(x.shape[1]):
         h = h @ W.T + x[:, t]
@@ -161,19 +163,20 @@ def run(W, x):                                    # h_{t+1} = W h_t + x_t, all s
     return torch.stack(hs, 1)
 
 
-W = torch.nn.Parameter(0.5 * torch.eye(n))       # student, starts inside the ball
-opt = CorrelationAdam([W], lr=1e-2)              # Möbius frame + scalar second moment, as in the paper
+W = torch.nn.Parameter(0.5 * torch.eye(n))  # student, starts inside the ball
+opt = CorrelationAdam([W], lr=1e-2)         # Möbius frame, scalar second moment
 
 for step in range(1000):
     x = torch.randn(32, T, n)
     loss = ((run(W, x) - run(W_star, x)) ** 2).mean()
     opt.zero_grad()
     loss.backward()
-    opt.step()                                   # every iterate keeps ||W||_2 < 1
+    opt.step()                              # every iterate keeps ||W||_2 < 1
 
-s_max = torch.linalg.matrix_norm(W.detach(), 2).item()
-print(f"loss {loss.item():.1e}, ||W||_2 = {s_max:.5f}, longest memory {1 / (1 - s_max):.0f} steps")
-# loss 2.5e-13, ||W||_2 = 0.99684, longest memory 316 steps   (the loss varies slightly from run to run)
+s = torch.linalg.matrix_norm(W.detach(), 2).item()  # largest singular value
+tau = 1 / (1 - s)                                   # its memory, in steps
+print(f"loss {loss.item():.1e}, ||W||_2 = {s:.5f}, longest memory {tau:.0f} steps")
+# loss 2.5e-13, ||W||_2 = 0.99684, longest memory 316 steps  (the loss varies slightly)
 ```
 
 Main options: `radius` (the constraint $`\lVert W\rVert_2\lt \rho`$), `transport=True` (parallel-transported first moment),
@@ -263,14 +266,14 @@ The 18 tests check that
 ```text
 .
 ├── src/mbopt/
-│   ├── ball.py                 square-root factors, Exp_0 / Log_0, Möbius chart and addition, invariant distance
-│   └── optim.py                CorrelationAdam, Riemannian heavy ball, constraint-handling baselines
+│   ├── ball.py                 Exp_0, Log_0, Möbius chart and addition, distance
+│   └── optim.py                CorrelationAdam, Riemannian heavy ball, baselines
 ├── experiments/
-│   ├── run_teacher.py          teacher recurrences (exact population loss from teacher_pop.py)
+│   ├── run_teacher.py          teacher recurrences (population loss in teacher_pop.py)
 │   ├── run_smnist.py           pixel-level MNIST, Fashion-MNIST, CIFAR-10
 │   ├── run_ucr.py              UCR time series
 │   ├── theory_sims.py          simulations behind Figure 2 (no training)
-│   ├── theory_checks.py        numerical checks of the main results (no training)
+│   ├── theory_checks.py        numerical checks of the theory (no training)
 │   ├── cost_bench.py           per-step cost of every method
 │   └── jobqueue.py             small GPU job queue
 ├── scripts/
@@ -279,10 +282,10 @@ The 18 tests check that
 ├── figures/
 │   ├── fig_*.py                figures (fig_method.py draws Figure 1)
 │   ├── make_*.py               tables
-│   ├── claims_check.py         checks the data-dependent statements of the experiments
+│   ├── claims_check.py         checks the statements on the experiments
 │   ├── readme_overview.py      assets/correlationadam_overview.png
 │   ├── readme_intuition.py     assets/correlationadam_intuition.png
-│   └── paths.py  style.py      where results are read (MBOPT_RESULTS) and output is written; plot style
+│   └── paths.py  style.py      input and output folders (MBOPT_RESULTS); plot style
 ├── results/
 │   ├── teacher/  seq/  ucr/  stepsize_pilot/
 │   └── theory_sims.json  theory_checks.json  cost_bench.json
@@ -297,7 +300,8 @@ The 18 tests check that
 
 ```bibtex
 @misc{anonymous2027correlationadam,
-  title  = {CorrelationAdam: Optimizing Long-Memory Models in the Geometry of Canonical Correlations},
+  title  = {CorrelationAdam: Optimizing Long-Memory Models
+            in the Geometry of Canonical Correlations},
   author = {Anonymous Authors},
   year   = {2027},
   note   = {Under review at ICML 2027}
