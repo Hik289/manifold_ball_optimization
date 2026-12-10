@@ -4,7 +4,7 @@ import json, glob, math
 SEQ = [('smnist', 'sMNIST', 'SM'), ('psmnist', 'pMNIST', 'PM'), ('psfmnist', 'pFMNIST', 'PF'), ('scifar', 'sCIFAR', 'SC')]
 UCR = [('UWaveGestureLibraryAll', 'UWave', 'UW')]
 METHODS = [('adam', 'Unconstrained Adam', 'Adam'), ('proj', 'Projected Adam', 'Proj'), ('sn', 'Spectral normalization', 'SN'),
-           ('chart', 'Fixed exponential chart', 'Chart'), ('ours_noT', '\\ours{} (ours)', 'Ours')]
+           ('chart', 'Fixed exponential chart', 'Chart'), ('ours_noT', '\\our{} (ours)', 'Ours')]
 import os
 from paths import results_path, TABLES
 def diverged(group, task, method):
@@ -36,11 +36,13 @@ for m, name, tag in METHODS:
         macros.append(f'\\newcommand{{\\R{c[3]}{tag}}}{{{v[1]:.2f}}}')
     pre = '\\rowcolor{oursbg}' if m == 'ours_noT' else '\\rowcolor{otherbg}'
     rows.append(f'{pre} {name} & ' + ' & '.join(cells) + '\\\\')
-red = []
+THRESH = 3.0   # accuracy points: a single-run margin above this counts as a gain (the pMNIST replicates differ by up to 2.90)
+red, nbig = [], 0
 for c in avail:
     o = vals[(c[1], 'ours_noT')][1]; b = max(vals[(c[1], mm)][1] for mm, _, _ in METHODS[:-1] if vals[(c[1], mm)])
     r = 100 * ((100 - b) - (100 - o)) / (100 - b)
-    red.append(f'\\gainval{{{r:.0f}\\%}}')
+    nbig += (o - b) > THRESH
+    red.append(f'\\gainval{{{r:.0f}\\%}}' if o - b > THRESH else f'{{\\color{{gray}}{r:.0f}\\%$^\\dagger$}}')
     macros.append(f'\\newcommand{{\\Red{c[3]}}}{{{r:.0f}}}')
     macros.append(f'\\newcommand{{\\Gain{c[3]}}}{{{o - b:.2f}}}')
 rows.append('\\rowcolor{oursbg} \\emph{Fewer test errors than the best baseline} & ' + ' & '.join(red) + '\\\\')
@@ -60,7 +62,8 @@ macros.append(f'\\newcommand{{\\BenchList}}{{{bench}}}')
 WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven']
 chart_best = sum(1 for c in avail if vals[(c[1], 'chart')] and vals[(c[1], 'chart')][1] >= max(vals[(c[1], mm)][1] for mm, _, _ in METHODS[:-1] if vals[(c[1], mm)]) - 1e-9)
 macros.append(f'\\newcommand{{\\NumBench}}{{{WORDS[len(avail)]}}}')
-macros.append(f'\\newcommand{{\\ChartBest}}{{{WORDS[chart_best] if chart_best < len(avail) else "all"}}}')
+macros.append(f'\\newcommand{{\\NumBigGain}}{{{WORDS[nbig]}}}')
+macros.append(f'\\newcommand{{\\ChartBest}}{{{("all " + WORDS[len(avail)] + " benchmarks") if chart_best == len(avail) else (WORDS[chart_best] + " of the " + WORDS[len(avail)] + " benchmarks")}}}')
 for c in cols:
     if c not in avail:   # keep the text compilable while runs are still missing
         macros.append(f'\\newcommand{{\\Red{c[3]}}}{{??}}')

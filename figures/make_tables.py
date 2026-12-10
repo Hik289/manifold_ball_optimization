@@ -4,7 +4,7 @@ from paths import results_path
 SEQ = [('psmnist', 'pMNIST'), ('smnist', 'sMNIST'), ('psfmnist', 'pFMNIST'), ('scifar', 'sCIFAR')]
 UCR = [('FordA', 'FordA'), ('UWaveGestureLibraryAll', 'UWave'), ('HandOutlines', 'Hands'), ('StarLightCurves', 'StarLight'), ('MixedShapesRegularTrain', 'Shapes')]
 METHODS = [('adam', 'Unconstrained Adam'), ('proj', 'Projected Adam'), ('sn', 'Spectral normalization'),
-           ('chart', 'Fixed exponential chart'), ('ours_noT', '\\ours{} (ours)')]
+           ('chart', 'Fixed exponential chart'), ('ours_noT', '\\our{} (ours)')]
 def best_run(group, task, method):
     best = None
     for f in glob.glob(results_path(group, f'{task}_{method}_[0-9]*.json')):

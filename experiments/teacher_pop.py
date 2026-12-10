@@ -1,11 +1,11 @@
 """Population teacher-student problem for a stable linear recurrence (exact loss via Stein equations).
 Methods: proj (projected Adam), sn (spectral normalization), chart (fixed exponential chart), ours_noT
-(MoebiusAdam as in the paper), ours (parallel-transport variant), ours_elem (transport + entrywise second
+(CorrelationAdam as in the paper), ours (parallel-transport variant), ours_elem (transport + entrywise second
 moment), rgd (Riemannian heavy ball), egd (projected heavy ball), adam_free (unconstrained Adam).
 L(W) = E||C(h(W) - h(W*))||^2 in stationarity with white input:  h_{t+1} = W h_t + B x_t.
 Cross-covariance S_{A,B} = sum_k A^k B B^T (B^k)^T solves S = A S B'^T + BB^T."""
 import torch, math, json, sys, time
-from mbopt import MobiusAdam, BallRSGD, exp_chart, log0, project_spectral, spectral_soft
+from mbopt import CorrelationAdam, BallRSGD, exp_chart, log0, project_spectral, spectral_soft
 torch.set_default_dtype(torch.float64)
 
 def stein(A, Bm, M):
@@ -46,11 +46,11 @@ def run(method, lr, Wt, Bm, Cm, steps, target=None, n=None):
         if method in ('adam', 'proj'): opt = torch.optim.Adam([P], lr=lr)
         elif method == 'sn': 
             getW = lambda: spectral_soft(P, 1 - 1e-6); opt = torch.optim.Adam([P], lr=lr)
-        elif method == 'ours': opt = MobiusAdam([P], lr=lr, transport=True)          # parallel-transport variant
-        elif method == 'ours_elem': opt = MobiusAdam([P], lr=lr, second='elem', transport=True)
+        elif method == 'ours': opt = CorrelationAdam([P], lr=lr, transport=True)          # parallel-transport variant
+        elif method == 'ours_elem': opt = CorrelationAdam([P], lr=lr, second='elem', transport=True)
         elif method == 'rgd': opt = BallRSGD([P], lr=lr, momentum=0.9)
         elif method == 'egd': opt = torch.optim.SGD([P], lr=lr, momentum=0.9)
-        elif method == 'ours_noT': opt = MobiusAdam([P], lr=lr, transport=False)   # MoebiusAdam (the paper)
+        elif method == 'ours_noT': opt = CorrelationAdam([P], lr=lr, transport=False)   # CorrelationAdam (the paper)
         elif method == 'adam_free': opt = torch.optim.Adam([P], lr=lr)
     hist = []; hit = None
     for k in range(steps):

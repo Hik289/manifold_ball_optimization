@@ -4,8 +4,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.ticker import FixedLocator, NullFormatter
-from style import setup, COLOR, MPL_NAME, FULL, panel_label
-from paths import results_path, output_path
+from style import setup, COLOR, MPL_NAME, FULL, panel_label, fit_and_save
+from paths import results_path
 setup()
 
 # ---- relative-error axis, drawn identically in fig_teacher.py, fig_teacher_ablation.py and fig_lr.py
@@ -65,5 +65,4 @@ for ax, letter, (kind, tau) in zip(axes, 'abcd', cases):
 axes[0].set_ylabel('Relative error')
 fig.legend([handle(s) for _, s in METHODS], [MPL_NAME[s] for _, s in METHODS], loc='upper center', ncol=4,
            bbox_to_anchor=(0.5, 1.12))
-fig.tight_layout(w_pad=0.6)
-fig.savefig(output_path('fig_lr.pdf')); fig.savefig(output_path('fig_lr.png'), dpi=200)
+fit_and_save(fig, 'fig_lr', FULL, 1.642, relayout=lambda f: f.tight_layout(w_pad=0.6))

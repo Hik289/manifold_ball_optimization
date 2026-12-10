@@ -8,7 +8,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from mbopt import MobiusAdam, project_spectral, spectral_soft, exp_chart, log0, radius0
+from mbopt import CorrelationAdam, project_spectral, spectral_soft, exp_chart, log0, radius0
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--data', required=True)  # cora citeseer pubmed chains_<len>
@@ -174,7 +174,7 @@ rec = [p for n_, p in model.named_parameters() if n_ in ('Wr', 'V')]
 oth = [p for n_, p in model.named_parameters() if n_ not in ('Wr', 'V')]
 m = args.method
 if m in ('ours', 'ours_noT', 'ours_elem'):
-    opt_rec = MobiusAdam(rec, lr=args.lr, radius=args.kappa, second='elem' if m == 'ours_elem' else 'scalar',
+    opt_rec = CorrelationAdam(rec, lr=args.lr, radius=args.kappa, second='elem' if m == 'ours_elem' else 'scalar',
                          transport=(m != 'ours_noT'), compute_device=torch.device('cpu'))
 else:
     opt_rec = torch.optim.Adam(rec, lr=args.lr)

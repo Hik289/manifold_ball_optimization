@@ -1,4 +1,4 @@
-"""MobiusAdam: strict feasibility, the path-independent Moebius frame, and the reduction to Adam on memory
+"""CorrelationAdam: strict feasibility, the path-independent Moebius frame, and the reduction to Adam on memory
 coordinates."""
 import math
 
@@ -6,7 +6,7 @@ import pytest
 import torch
 
 from conftest import DT, memory, rand_ball, rand_orth
-from mbopt import MobiusAdam, exp_chart
+from mbopt import CorrelationAdam, exp_chart
 from mbopt.ball import distance, svd_parts
 
 
@@ -31,7 +31,7 @@ def test_iterates_stay_strictly_inside_the_ball(radius, dtype, gen):
     m, n = 6, 4
     W = torch.nn.Parameter((0.5 * radius * rand_ball(m, n, 1.0, gen)).to(dtype))
     target = 3.0 * torch.randn(m, n, generator=gen, dtype=DT).to(dtype)
-    opt = MobiusAdam([W], lr=0.5, radius=radius)
+    opt = CorrelationAdam([W], lr=0.5, radius=radius)
     for _ in range(150):
         opt.zero_grad()
         ((W - target) ** 2).sum().backward()
@@ -45,7 +45,7 @@ def test_steps_have_bounded_effect_on_timescales(gen):
     m, n = 5, 5
     W = torch.nn.Parameter(rand_ball(m, n, 3.0, gen))
     target = rand_ball(m, n, 6.0, gen)
-    opt = MobiusAdam([W], lr=0.05, mu_max=None)
+    opt = CorrelationAdam([W], lr=0.05, mu_max=None)
     for _ in range(60):
         before = W.detach().clone()
         opt.zero_grad()
@@ -70,7 +70,7 @@ def test_moebius_frame_is_path_independent(gen):
 
 
 def test_reduces_to_scalar_adam_on_memory_coordinates(gen):
-    """On a rotation-invariant loss, MobiusAdam is Adam with a scalar second moment on the signed memory
+    """On a rotation-invariant loss, CorrelationAdam is Adam with a scalar second moment on the signed memory
     coordinates x: the singular values of W_t equal |tanh(x_t)| at every step."""
     m, n, p, T, lr = 6, 4, 4, 300, 0.05
     O1, O2 = rand_orth(m, gen), rand_orth(n, gen)
@@ -78,7 +78,7 @@ def test_reduces_to_scalar_adam_on_memory_coordinates(gen):
     D = torch.zeros(m, n, dtype=DT)
     D[:p, :p] = torch.diag(torch.tanh(x))
     W = torch.nn.Parameter(O1 @ D @ O2.T)
-    opt = MobiusAdam([W], lr=lr, mu_max=None)
+    opt = CorrelationAdam([W], lr=lr, mu_max=None)
     a_t = 0.8
     xs, mm, vv = x.clone(), torch.zeros(p, dtype=DT), torch.tensor(0.0, dtype=DT)
     b1, b2, eps = 0.9, 0.999, 1e-8

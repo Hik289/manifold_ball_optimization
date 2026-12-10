@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "experiments/pilots/run_seq.py", line 198, in <module>
+    r = dict(epoch=ep, train=tot / cnt, val_mse=vm, val_mae=va, test_mse=tm, test_mae=ta, time=time.time() - t0, **wstats())
+                                                                                                                   ^^^^^^^^
+  File "<env>/lib/python3.11/site-packages/torch/utils/_contextlib.py", line 115, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "experiments/pilots/run_seq.py", line 169, in wstats
+    s = torch.linalg.svdvals(W); ev = torch.linalg.eigvals(W).abs()
+        ^^^^^^^^^^^^^^^^^^^^^^^
+torch._C._LinAlgError: linalg.svd: The algorithm failed to converge because the input matrix contained non-finite values.

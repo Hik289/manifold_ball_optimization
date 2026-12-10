@@ -5,8 +5,8 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.ticker import FixedLocator, NullFormatter
 from matplotlib.transforms import ScaledTranslation
-from style import setup, COLOR, MPL_NAME, FULL, panel_label
-from paths import results_path, output_path
+from style import setup, COLOR, MPL_NAME, FULL, panel_label, fit_and_save
+from paths import results_path
 setup()
 
 # ---- relative-error axis, drawn identically in fig_teacher.py, fig_teacher_ablation.py and fig_lr.py
@@ -48,29 +48,42 @@ def handle(sty):
     return Line2D([], [], color=c, marker='o', ms=3, lw=1.6 if sty == 'ours' else 1.1)
 
 
-# ---- data: each method at its best step size of the grid (smallest final error), and its fastest run to 1e-3
-best, fastest = {}, {}
+# ---- data: each method at its best step size of the grid (smallest final error), its fastest run to 1e-3,
+# and every run of the step-size grid
+best, fastest, sweep = {}, {}, {}
 for f in glob.glob(results_path('teacher', '*.json')):
     r = json.load(open(f)); a = r['args']
     k = (a['kind'], float(a['tau']), a['method'])
     e = abs(r['final']) if math.isfinite(r['final']) else math.inf
     best[k] = min(best.get(k, math.inf), e)
+    sweep[k + (a['lr'],)] = r['final']
     h = r['hits'].get('0.001')
     if h is not None: fastest[k] = min(fastest.get(k, h), h)
 taus = sorted(set(k[1] for k in best))
+LRS = [1e-3, 3e-3, 1e-2, 3e-2, 1e-1]
+SWEEP_TAU = 1000.0                # (c): the step-size grid for real modes at this teacher timescale
 
-fig, axes = plt.subplots(1, 3, figsize=(FULL, 1.6))
+fig, axes = plt.subplots(1, 4, figsize=(FULL, 1.6))
 for ax, kind, title in [(axes[0], 'normal', '(a) Real modes'), (axes[1], 'rotation', '(b) Oscillatory modes')]:
     for key, sty in METHODS:
         xs = [t for t in taus if (kind, t, key) in best]
         draw(ax, xs, [rel_err(best[(kind, t, key)]) for t in xs], sty)
-    ax.set_xscale('log'); rel_err_axis(ax)
+    ax.set_xscale('log'); rel_err_axis(ax); ax.set_xticks([1e1, 1e2, 1e3, 1e4])
     ax.set_xlabel(r'Teacher timescale $\tau_\star$'); panel_label(ax, title)
 axes[0].set_ylabel('Relative error')
 
-# (c) steps to 1e-3; runs that never get there within the budget are crosses stacked above the budget line,
+# (c) final error against the step size for real modes at tau = 1e3 (the grid of the appendix figure fig_lr)
+ax = axes[2]
+for key, sty in METHODS:
+    xs = [lr for lr in LRS if ('normal', SWEEP_TAU, key, lr) in sweep]
+    draw(ax, xs, [rel_err(sweep[('normal', SWEEP_TAU, key, lr)]) for lr in xs], sty)
+ax.set_xscale('log'); rel_err_axis(ax); ax.set_xticks(LRS[::2])
+ax.set_xlabel('Step size'); panel_label(ax, r'(c) Step size, $\tau_\star=10^3$')
+for a in axes[1:3]: a.tick_params(labelleft=False)
+
+# (d) steps to 1e-3; runs that never get there within the budget are crosses stacked above the budget line,
 # one row per method, 5 pt apart
-ax = axes[2]; BUDGET = 2000
+ax = axes[3]; BUDGET = 2000
 for row, (key, sty) in enumerate(METHODS):
     xs, ys, miss = [], [], []
     for t in taus:
@@ -83,17 +96,16 @@ for row, (key, sty) in enumerate(METHODS):
         up = ax.transData + ScaledTranslation(0, (4.5 + 5 * row) / 72, fig.dpi_scale_trans)
         ax.plot(miss, [BUDGET] * len(miss), ls='none', marker='x', ms=3.4, mew=0.85, color=COLOR[sty],
                 transform=up, zorder=3)
-ax.axhline(BUDGET, color='#b0b0b0', lw=0.6, ls='--'); ax.text(11, 1450, 'step budget', fontsize=6.5, color='#808080')
-ax.set_xscale('log'); ax.set_yscale('log'); ax.set_ylim(30, 1.2e4)
+ax.axhline(BUDGET, color='#b0b0b0', lw=0.6, ls='--'); ax.text(11, 1250, 'step budget', fontsize=6.3, color='#808080')
+ax.set_xscale('log'); ax.set_yscale('log'); ax.set_ylim(30, 1.2e4); ax.set_xticks([1e1, 1e2, 1e3, 1e4])
 ax.set_yticks([1e2, 1e3])        # the scale ends at the budget; above it only the crosses
 ax.set_yticks([k * 10.0 ** j for j in (1, 2, 3) for k in range(2, 10) if 30 <= k * 10 ** j <= BUDGET], minor=True)
 ax.yaxis.set_minor_formatter(NullFormatter())
 ax.set_xlabel(r'Teacher timescale $\tau_\star$'); ax.set_ylabel(r'Steps to error $10^{-3}$')
-panel_label(ax, '(c) Cost of learning a memory')
+panel_label(ax, '(d) Cost of a memory')
 
 fig.legend([handle(s) for _, s in METHODS], [MPL_NAME[s] for _, s in METHODS], loc='upper center', ncol=4,
            bbox_to_anchor=(0.5, 1.10), handlelength=1.6, columnspacing=1.2)
-fig.tight_layout(w_pad=1.2)
-fig.savefig(output_path('fig_teacher.pdf')); fig.savefig(output_path('fig_teacher.png'), dpi=200)
+fit_and_save(fig, 'fig_teacher', FULL, 1.667, relayout=lambda f: f.tight_layout(w_pad=0.9))
 for kind in ['normal', 'rotation', 'nonnormal']:
     print(kind, {t: {m: '%.1e' % best[(kind, t, m)] for m in ['proj', 'sn', 'chart', 'ours', 'ours_noT', 'ours_elem'] if (kind, t, m) in best} for t in taus})

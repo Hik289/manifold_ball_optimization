@@ -3,8 +3,8 @@ import json, glob, math
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.ticker import FixedLocator, NullFormatter
-from style import setup, COLOR, FULL, panel_label
-from paths import results_path, output_path
+from style import setup, COLOR, FULL, panel_label, fit_and_save
+from paths import results_path
 setup()
 
 # ---- relative-error axis, drawn identically in fig_teacher.py, fig_teacher_ablation.py and fig_lr.py
@@ -36,7 +36,7 @@ for f in glob.glob(results_path('teacher', '*.json')):
 taus = sorted(set(k[1] for k in best))
 G = COLOR['ours']
 VARIANTS = [   # all in the green of the method; told apart by line style and marker
-    ('ours_noT', 'MöbiusAdam (Möbius frame)', dict(ls='-', marker='o', ms=3, lw=1.5, zorder=3)),
+    ('ours_noT', 'CorrelationAdam (Möbius frame)', dict(ls='-', marker='o', ms=3, lw=1.5, zorder=3)),
     ('ours', 'Parallel transport', dict(ls='--', marker='s', ms=3.6, mfc='white', mew=0.9, lw=1.1, zorder=2.2)),
     ('ours_elem', 'Transport + entrywise moment', dict(ls=':', marker='^', ms=4.0, mfc='white', mew=0.9, lw=1.2, zorder=2.1)),
 ]
@@ -50,5 +50,4 @@ for ax, kind, title in [(axes[0], 'normal', '(a) Real modes'), (axes[1], 'rotati
 axes[0].set_ylabel('Relative error')
 h, l = axes[0].get_legend_handles_labels()
 fig.legend(h, l, loc='upper center', ncol=3, bbox_to_anchor=(0.5, 1.10), handlelength=2.4, columnspacing=1.2)
-fig.tight_layout(w_pad=0.6)
-fig.savefig(output_path('fig_teacher_ablation.pdf')); fig.savefig(output_path('fig_teacher_ablation.png'), dpi=200)
+fit_and_save(fig, 'fig_teacher_ablation', FULL * 0.72, 1.657, relayout=lambda f: f.tight_layout(w_pad=0.6))

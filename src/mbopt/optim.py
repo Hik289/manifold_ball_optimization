@@ -4,8 +4,8 @@ import torch
 from .ball import svd_parts, exp0, mobius_add, transport_rotations, eye_like
 
 
-class MobiusAdam(torch.optim.Optimizer):
-    """MoebiusAdam: Adam in the Moebius chart of the current iterate on the matrix ball
+class CorrelationAdam(torch.optim.Optimizer):
+    """CorrelationAdam: Adam in the Moebius chart of the current iterate on the matrix ball
     {W : ||W||_2 < radius}.
 
     One step for a weight W (divided by the radius rho) with Euclidean gradient G:
@@ -181,3 +181,7 @@ def exp_chart(V):
 def orthogonal_exp(S):
     """expRNN-style orthogonal map W = expm(S - S^T)."""
     return torch.linalg.matrix_exp(S - S.mT)
+
+
+# CorrelationAdam was called MobiusAdam in earlier versions of this code; the old name is kept as an alias.
+MobiusAdam = CorrelationAdam

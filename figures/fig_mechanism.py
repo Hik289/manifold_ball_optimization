@@ -1,49 +1,49 @@
-"""Figure: memory coordinates mu_i = artanh(sigma_i) of the recurrent weight during training on permuted MNIST,
-for the run of each constrained method reported in Table 2 (median and tenth largest singular value)."""
+"""Figure 5: memory coordinate mu_med = artanh(sigma_med) of the median singular value of the recurrent weight
+during training on the two benchmarks with the largest gains (sMNIST and UWave), for the run of each
+constrained method reported in Table 2. Dots: the epoch selected for Table 2. Dashed: the cap of CorrelationAdam.
+Unconstrained Adam is omitted: its weights became non-finite within 100 epochs on both benchmarks.
+Prints the coordinate at the selected epochs (quoted in Section 5.3)."""
 import glob, json
 import numpy as np
 import matplotlib.pyplot as plt
-from style import setup, COLOR, MPL_NAME, COL, panel_label
-from paths import results_path, output_path
+from style import setup, COLOR, MPL_NAME, COL, panel_label, fit_and_save
+from paths import results_path
 setup()
 MAIN = [('proj', 'proj'), ('sn', 'sn'), ('chart', 'chart'), ('ours', 'ours_noT')]
-TOP = 9.8                                      # top of the plotted range
-ROUND = np.arctanh(1 - 2.0 ** -24)             # above this, sigma rounds to one in single precision (about 8.7)
-CAP = 7.0                                      # cap of MobiusAdam
+CAP = 7.0                                      # cap of CorrelationAdam
+PANELS = [('seq', 'smnist', '(a) sMNIST'), ('ucr', 'UWaveGestureLibraryAll', '(b) UWave')]
 
 
-def load(task, method):
+def load(group, task, method):
+    """The run of `method` that Table 2 reports: the highest best validation accuracy over its step sizes."""
     best = None
-    for f in glob.glob(results_path('seq', f'{task}_{method}_[0-9]*.json')):
+    for f in glob.glob(results_path(group, f'{task}_{method}_[0-9]*.json')):
         r = json.load(open(f))
-        if r.get('done') and 'val' in r['best'] and (best is None or r['best']['val'] > best['best']['val']): best = r
+        if r.get('done') and 'val' in r['best'] and (best is None or r['best']['val'] > best['best']['val']):
+            best = r
     return best
 
 
 def mu(s):
-    s = np.asarray(s, float)
-    out = np.arctanh(np.clip(s, 0, 1 - 1e-15))
-    return np.where(s >= 1 - 2.0 ** -24, TOP - 0.35, np.minimum(out, TOP - 0.35))   # rounded-to-one values sit in the band
+    return np.arctanh(np.clip(np.asarray(s, float), 0, 1 - 1e-15))
 
 
 fig, axes = plt.subplots(1, 2, figsize=(COL, 1.62), sharey=True)
-for ax in axes:
-    ax.axhspan(ROUND, TOP, color='#f6dcdc', lw=0, zorder=0)
+for ax, (group, task, title) in zip(axes, PANELS):
     ax.axhline(CAP, color=COLOR['ours'], lw=0.8, ls=(0, (2, 2)), zorder=1)
-for m, key in MAIN:
-    r = load('psmnist', key)
-    ep = np.array([x['epoch'] for x in r['log']])
-    kw = dict(color=COLOR[m], lw=1.6 if m == 'ours' else 1.0, zorder=4 if m == 'ours' else 3, label=MPL_NAME[m])
-    axes[0].plot(ep, mu([x['smed'] for x in r['log']]), **kw)
-    kw.pop('label'); axes[1].plot(ep, mu([x['s10'] for x in r['log']]), **kw)
-for ax, t in zip(axes, ['(a) Median singular value', '(b) Tenth singular value']):
-    ax.set_xscale('log'); ax.set_xlim(1, 2000); ax.set_xlabel('Epoch'); panel_label(ax, t)
-    ax.set_ylim(0, TOP); ax.set_yticks([0, 2, 4, 6, 8])
-axes[0].set_ylabel(r'Memory coordinate $\mu_i$')
-axes[0].text(1.3, (ROUND + TOP) / 2, r'$\sigma_i$ rounds to 1', fontsize=6.2, color='#a14a4a', va='center')
-axes[1].text(1.3, CAP - 0.55, r'cap $\mu_{\max}$', fontsize=6.2, color=COLOR['ours'], va='center')
-h, l = axes[0].get_legend_handles_labels()
-fig.legend(h, l, loc='upper center', ncol=2, bbox_to_anchor=(0.54, 1.17), fontsize=6.4, handlelength=1.5,
-           columnspacing=1.0, labelspacing=0.25)
-fig.tight_layout(w_pad=1.2); fig.tight_layout(w_pad=1.2)
-fig.savefig(output_path('fig_mechanism.pdf')); fig.savefig(output_path('fig_mechanism.png'), dpi=220)
+    for m, key in MAIN:
+        r = load(group, task, key)
+        ep = np.array([x['epoch'] for x in r['log']])
+        y = mu([x['smed'] for x in r['log']])
+        ax.plot(ep, y, color=COLOR[m], lw=1.6 if m == 'ours' else 1.0, zorder=4 if m == 'ours' else 3,
+                label=MPL_NAME[m])
+        i = int(np.argmin(abs(ep - r['best']['epoch'])))
+        ax.plot([ep[i]], [y[i]], 'o', ms=3.4, color=COLOR[m], mec='white', mew=0.5, zorder=6)
+        print(f'{task:24s} {m:6s} selected epoch {int(ep[i]):5d}  median mu {y[i]:.2f}')
+    ax.set_xlim(0, 2000); ax.set_xticks([0, 1000, 2000]); ax.set_xlabel('Epoch'); panel_label(ax, title)
+    ax.set_ylim(0, 8); ax.set_yticks([0, 2, 4, 6, 8])
+axes[0].set_ylabel(r'Median coordinate $\mu_{\mathrm{med}}$')
+axes[1].text(60, CAP - 0.6, r'cap $\mu_{\max}$', fontsize=7, color=COLOR['ours'], va='center')
+# no legend: the colors are those of Figure 4, directly above on the same page
+fit_and_save(fig, 'fig_mechanism', COL, 1.62, relayout=lambda f: f.tight_layout(w_pad=1.2), dpi=220)
+print('saved')

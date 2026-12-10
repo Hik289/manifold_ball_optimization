@@ -1,12 +1,13 @@
 """Shared plotting style for all data figures (Times/STIX, exact print widths)."""
 import matplotlib as mpl
 import matplotlib.pyplot as plt
+from paths import output_path
 
 COL = 3.25      # ICML column width (in)
 FULL = 6.75     # ICML text width (in)
 
 NAME = {
-    'ours': r'M\"obiusAdam (ours)',
+    'ours': 'CorrelationAdam (ours)',
     'proj': 'Projected Adam',
     'sn': 'Spectral normalization',
     'chart': 'Fixed exponential chart',
@@ -42,3 +43,25 @@ def setup():
 
 def panel_label(ax, s):
     ax.set_title(s, loc='left', fontweight='bold', pad=3)
+
+
+def fit_and_save(fig, stem, width, height, relayout=None, tol=5e-4, iters=14, dpi=200):
+    """Resize the canvas until the tight bounding box of the drawing is width x height inches (the size at
+    which the paper includes the figure), so that it is placed at scale one and its fonts print at their
+    nominal size; then save figures/out/<stem>.pdf and .png."""
+    pad = mpl.rcParams['savefig.pad_inches']
+    w, h = fig.get_size_inches()
+    for _ in range(iters):
+        fig.set_size_inches(w, h)
+        if relayout is not None:
+            relayout(fig)
+        fig.canvas.draw()
+        bb = fig.get_tightbbox(fig.canvas.get_renderer())
+        bw, bh = bb.width + 2 * pad, bb.height + 2 * pad
+        if abs(bw - width) < tol and abs(bh - height) < tol:
+            break
+        w += width - bw
+        h += height - bh
+    fig.savefig(output_path(f'{stem}.pdf'))
+    fig.savefig(output_path(f'{stem}.png'), dpi=dpi)
+    return bw, bh

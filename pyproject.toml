@@ -1,11 +1,11 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "mbopt"
 version = "0.1.0"
-description = "MöbiusAdam: adaptive optimization of strictly contractive weight matrices on the matrix ball"
+description = "CorrelationAdam: adaptive optimization of strictly contractive weight matrices on the matrix ball"
 readme = "README.md"
 requires-python = ">=3.9"
 license = {text = "MIT"}

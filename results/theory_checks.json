@@ -5,14 +5,15 @@
   "max_norm": 0.9999999510862607
  },
  "frame": {
-  "isometry": 1.8762769116165146e-12,
-  "composition": 3.221162087449163e-14,
+  "isometry": 1.8769430454312896e-12,
+  "composition": 3.3188059827275255e-14,
   "equivariance": 2.5036530093537724e-12
  },
  "memory": {
   "lipschitz_max_ratio": 0.531312954037548,
   "flat_min_ratio": 0.9999999999973708,
-  "step_max_ratio": 0.3893386097989177
+  "step_max_ratio": 0.3893386097989177,
+  "step_max_ratio_tau": 0.3884015955341748
  },
  "reduction": {
   "steps": 300,
@@ -20,7 +21,7 @@
   "max_form_gap": 2.699890202865327e-15
  },
  "solver": {
-  "a": 1.0000000000000002,
+  "a": 1.0,
   "rows": [
    {
     "radius": 0.5,

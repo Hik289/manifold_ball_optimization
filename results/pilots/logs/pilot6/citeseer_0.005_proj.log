@@ -1,0 +1,29 @@
+Downloading https://github.com/kimiyoung/planetoid/raw/master/data/ind.citeseer.x
+Downloading https://github.com/kimiyoung/planetoid/raw/master/data/ind.citeseer.tx
+Downloading https://github.com/kimiyoung/planetoid/raw/master/data/ind.citeseer.allx
+Downloading https://github.com/kimiyoung/planetoid/raw/master/data/ind.citeseer.y
+Downloading https://github.com/kimiyoung/planetoid/raw/master/data/ind.citeseer.ty
+Downloading https://github.com/kimiyoung/planetoid/raw/master/data/ind.citeseer.ally
+Downloading https://github.com/kimiyoung/planetoid/raw/master/data/ind.citeseer.graph
+Downloading https://github.com/kimiyoung/planetoid/raw/master/data/ind.citeseer.test.index
+Processing...
+Done!
+Traceback (most recent call last):
+  File "experiments/pilots/run_ignn.py", line 74, in <module>
+    ds = Planetoid(os.path.join(args.root, rootname), name)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<env>/lib/python3.11/site-packages/torch_geometric/datasets/planetoid.py", line 104, in __init__
+    self.load(self.processed_paths[0])
+  File "<env>/lib/python3.11/site-packages/torch_geometric/data/in_memory_dataset.py", line 131, in load
+    out = fs.torch_load(path)
+          ^^^^^^^^^^^^^^^^^^^
+  File "<env>/lib/python3.11/site-packages/torch_geometric/io/fs.py", line 242, in torch_load
+    return torch.load(f, map_location)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<env>/lib/python3.11/site-packages/torch/serialization.py", line 815, in load
+    return _legacy_load(opened_file, map_location, pickle_module, **pickle_load_args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<env>/lib/python3.11/site-packages/torch/serialization.py", line 1033, in _legacy_load
+    magic_number = pickle_module.load(f, **pickle_load_args)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+EOFError: Ran out of input
