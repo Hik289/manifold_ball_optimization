@@ -10,7 +10,7 @@ from paths import ROOT, results_path, TABLES
 OUT = os.path.join(TABLES, 'appx_nonnormal_pilot_rows.tex')
 AT = (50, 100)                    # epochs at which the pilot compared step sizes (Appendix app:exp-sequence)
 # data key -> label; 'ours' is the variant with parallel transport, 'ours_elem' adds the entrywise second moment,
-# 'ours_noT' is CorrelationAdam; variant labels as in Table tab:ablation and Figure fig:teacher-ablation
+# 'ours_noT' is BALM; variant labels as in Table tab:ablation and Figure fig:teacher-ablation
 METHODS = [('proj', NAME['proj']), ('sn', NAME['sn']), ('chart', NAME['chart']), ('orth', NAME['orth']),
            ('ours', 'Parallel transport'), ('ours_elem', 'Transport + entrywise moment'), ('ours_noT', '\\our{}')]
 

@@ -12,7 +12,7 @@ SERIES = [('FordA', 'FordA'), ('StarLightCurves', 'StarLightCurves'),
 NAMES = [('adam', 'Unconstrained Adam'), ('proj', 'Projected Adam'), ('sn', 'Spectral normalization'),
          ('chart', 'Fixed exponential chart'), ('ours_noT', '\\our{}')]
 PRINT = {'adam': 'Unconstrained Adam', 'proj': 'Projected Adam', 'sn': 'Spectral normalization',
-         'chart': 'Fixed exponential chart', 'ours_noT': 'CorrelationAdam'}
+         'chart': 'Fixed exponential chart', 'ours_noT': 'BALM'}
 
 
 def runs(task, method):
@@ -92,13 +92,13 @@ for task, (sel, acc) in summary.items():
     ranked_v = sorted(acc, key=lambda m: -acc[m][0]); ranked_t = sorted(acc, key=lambda m: -acc[m][1])
     o = acc['ours_noT']; bt = ranked_t[0]; bv = ranked_v[0]
     print(f'   highest validation: {PRINT[bv]} {acc[bv][0]:.2f}; highest test: {PRINT[bt]} {acc[bt][1]:.2f}')
-    print(f'   CorrelationAdam: rank {ranked_v.index("ours_noT") + 1} of {len(acc)} on validation, '
+    print(f'   BALM: rank {ranked_v.index("ours_noT") + 1} of {len(acc)} on validation, '
           f'rank {ranked_t.index("ours_noT") + 1} of {len(acc)} on test; test minus best test {o[1] - acc[bt][1]:+.2f}; '
           f'validation minus best other validation {o[0] - max(acc[m][0] for m in acc if m != "ours_noT"):+.2f} '
           f'({(sel["ours_noT"]["best"]["val"] - max(sel[m]["best"]["val"] for m in acc if m != "ours_noT")) * nv:+.2f} '
           f'series)')
     gaps = {m: acc[m][0] - acc[m][1] for m in acc}
-    print(f'   validation minus test: CorrelationAdam {gaps["ours_noT"]:+.2f}; baselines '
+    print(f'   validation minus test: BALM {gaps["ours_noT"]:+.2f}; baselines '
           f'{min(gaps[m] for m in acc if m != "ours_noT"):+.2f} to {max(gaps[m] for m in acc if m != "ours_noT"):+.2f}')
 # check of the rule against the settings table (UWave: 717/179/3582 training/validation/test series)
 print(f'== check UWave: validation series {split_size("UWaveGestureLibraryAll", "val_acc")}, '

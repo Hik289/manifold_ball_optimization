@@ -35,7 +35,7 @@ STEPS = 2000
 LRS = [1e-3, 3e-3, 1e-2, 3e-2, 1e-1]
 KINDS = [('normal', 'Real'), ('rotation', 'Oscillatory')]
 TAUS = [(100.0, '10^2'), (1000.0, '10^3'), (10000.0, '10^4')]
-# (data key, style key); CorrelationAdam is the data key 'ours_noT', its parallel-transport variant the data key 'ours'
+# (data key, style key); BALM is the data key 'ours_noT', its parallel-transport variant the data key 'ours'
 METHODS = [('proj', 'proj'), ('sn', 'sn'), ('chart', 'chart'), ('ours', 'ours_T'), ('ours_noT', 'ours')]
 SQ = dict(marker='s', ms=3.4, mfc='none', mew=0.8)    # projected Adam: open squares, it often coincides with sn
 STYLE = {
@@ -132,7 +132,7 @@ for row, (kind, kname) in enumerate(KINDS):
         if col == 0: ax.set_ylabel('Relative error')
 axes[0, 0].text(1990, 1.6e-3, r'error $10^{-3}$', fontsize=6.5, color='#808080', ha='right', va='bottom')
 
-# ---- inset of panel (c): the end of the run of CorrelationAdam, every recorded value marked, in the empty middle
+# ---- inset of panel (c): the end of the run of BALM, every recorded value marked, in the empty middle
 lr_c, r_c = best_run('normal', 10000.0, 'ours_noT')
 a = np.abs(np.array(r_c['hist']))
 ax = axes[0, 2]
@@ -148,10 +148,10 @@ for sp in ins.spines.values(): sp.set_visible(True); sp.set_linewidth(0.5); sp.s
 rect, links = ax.indicate_inset_zoom(ins, edgecolor='#9a9a9a', alpha=1.0, lw=0.5)
 for c in links: c.set_linewidth(0.5)
 # links: lower-left, upper-left, lower-right, upper-right corners (matplotlib 3.5). The upper-left connector would
-# cross the descending curve of CorrelationAdam near step 1700; keep only the lower-right one, which stays below it.
+# cross the descending curve of BALM near step 1700; keep only the lower-right one, which stays below it.
 links[1].set_visible(False)
 
-# ---- one legend row above the panels; CorrelationAdam and its variant last
+# ---- one legend row above the panels; BALM and its variant last
 order = ['proj', 'sn', 'chart', 'ours', 'ours_T']
 handles = []
 for s in order:
@@ -162,11 +162,11 @@ fig.legend(handles, [MPL_NAME[s] for s in order], loc='upper center', ncol=5, bb
 fit_and_save(fig, 'fig_app_teacher_traj', FULL, 3.675, relayout=lambda f: f.tight_layout(w_pad=0.8, h_pad=0.6))
 
 # ---- further numbers quoted in the text
-# the oscillation of CorrelationAdam at the end of the run with real modes and tau = 10^4
+# the oscillation of BALM at the end of the run with real modes and tau = 10^4
 j_min = int(np.argmin(a))                            # lowest recorded error of the run
 j_max = j_min + int(np.argmax(a[j_min:]))            # highest recorded error after it
 last20 = a[(STEPS - 20 + EVERY - 1) // EVERY:]       # recorded values within the last 20 steps (1980 to 1995)
-print(f'CorrelationAdam, real modes, tau=1e4, lr={lr_c:g}: first below 1e-3 at step {r_c["hits"]["0.001"]}, '
+print(f'BALM, real modes, tau=1e4, lr={lr_c:g}: first below 1e-3 at step {r_c["hits"]["0.001"]}, '
       f'lowest recorded error {a[j_min]:.2e} at step {EVERY * j_min}, highest recorded error after it '
       f'{a[j_max]:.2e} at step {EVERY * j_max}; last 20 steps: lowest error {abs(r_c["final"]):.2e} (final), '
       f'highest recorded value {last20.max():.2e} at step {EVERY * (len(a) - len(last20) + int(last20.argmax()))}')

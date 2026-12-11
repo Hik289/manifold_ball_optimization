@@ -36,7 +36,7 @@ for f in glob.glob(results_path('teacher', '*.json')):
 taus = sorted(set(k[1] for k in best))
 G = COLOR['ours']
 VARIANTS = [   # all in the green of the method; told apart by line style and marker
-    ('ours_noT', 'CorrelationAdam (Möbius frame)', dict(ls='-', marker='o', ms=3, lw=1.5, zorder=3)),
+    ('ours_noT', 'BALM (Möbius frame)', dict(ls='-', marker='o', ms=3, lw=1.5, zorder=3)),
     ('ours', 'Parallel transport', dict(ls='--', marker='s', ms=3.6, mfc='white', mew=0.9, lw=1.1, zorder=2.2)),
     ('ours_elem', 'Transport + entrywise moment', dict(ls=':', marker='^', ms=4.0, mfc='white', mew=0.9, lw=1.2, zorder=2.1)),
 ]

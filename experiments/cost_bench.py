@@ -4,7 +4,7 @@ import json, os, sys, time
 import torch
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 sys.path.insert(0, os.path.join(ROOT, 'src'))
-from mbopt.optim import CorrelationAdam, project_spectral, spectral_soft, exp_chart  # noqa: E402
+from mbopt.optim import BALM, project_spectral, spectral_soft, exp_chart  # noqa: E402
 torch.set_num_threads(1)
 torch.manual_seed(0)
 
@@ -39,8 +39,8 @@ for n in [64, 128, 256, 512]:
     def f_chart():
         W = exp_chart(p4); W.backward(torch.randn_like(W)); opt4.step(); opt4.zero_grad()
     res['chart'] = bench(f_chart, reps)
-    # CorrelationAdam: chart gradient, moments, exact geodesic step, Moebius addition (two SVDs), float64 on the CPU
-    p5 = torch.nn.Parameter(W0.clone().float()); opt5 = CorrelationAdam([p5], lr=1e-2, transport=False, compute_device=torch.device('cpu'))
+    # BALM: chart gradient, moments, exact geodesic step, Moebius addition (two SVDs), float64 on the CPU
+    p5 = torch.nn.Parameter(W0.clone().float()); opt5 = BALM([p5], lr=1e-2, transport=False, compute_device=torch.device('cpu'))
     def f_ours():
         p5.grad = 1e-2 * torch.randn_like(p5); opt5.step()
     res['ours'] = bench(f_ours, reps)

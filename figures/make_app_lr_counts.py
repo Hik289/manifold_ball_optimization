@@ -19,10 +19,10 @@ OUT = os.path.join(TABLES, 'appx_lr_counts_rows.tex')
 LRS = [1e-3, 3e-3, 1e-2, 3e-2, 1e-1]
 THRS = [1e-3, 1e-6, 1e-13]                     # 1e-13: double precision
 KINDS = [('normal', 'Real modes'), ('rotation', 'Oscillatory modes'), ('nonnormal', 'Non-normal teachers')]
-METHODS = ['proj', 'sn', 'chart', 'ours_noT']   # data key 'ours_noT' is CorrelationAdam (Moebius frame)
+METHODS = ['proj', 'sn', 'chart', 'ours_noT']   # data key 'ours_noT' is BALM (Moebius frame)
 BASE = METHODS[:-1]
 O = 'ours_noT'
-NAMES = {'proj': 'Projected Adam', 'sn': 'Spectral normalization', 'chart': 'Fixed chart', O: 'CorrelationAdam'}
+NAMES = {'proj': 'Projected Adam', 'sn': 'Spectral normalization', 'chart': 'Fixed chart', O: 'BALM'}
 KNAME = dict(KINDS)
 TABLE_KINDS = KINDS[:2]                        # the table: real and oscillatory modes (not the non-normal teachers)
 STEPS, EVERY = 2000, 5
@@ -160,18 +160,18 @@ for thr in THRS:
     print(f'   {thr:g} {"real+oscillatory":18s}' + ''.join(
         f'  {NAMES[m]} {sum(cnt[(k, t, m, thr)] for k in ["normal", "rotation"] for t in taus)} of 70' for m in METHODS))
 
-# ---- 4. rows where a baseline has a larger count than CorrelationAdam
-print('\n== 4. rows where some baseline has a larger count than CorrelationAdam (kind, tau, baseline, its count, ours):')
+# ---- 4. rows where a baseline has a larger count than BALM
+print('\n== 4. rows where some baseline has a larger count than BALM (kind, tau, baseline, its count, ours):')
 for thr in THRS:
     for k, label in KINDS:
         hits = [(t, NAMES[m], cnt[(k, t, m, thr)], cnt[(k, t, O, thr)]) for t in taus for m in BASE
                 if cnt[(k, t, m, thr)] > cnt[(k, t, O, thr)]]
         print(f'   {thr:g} {label:18s} {hits}')
-print('CorrelationAdam has the largest count (ties included) at every timescale, error 1e-3:',
+print('BALM has the largest count (ties included) at every timescale, error 1e-3:',
       {label: all(cnt[(k, t, O, 1e-3)] >= max(cnt[(k, t, m, 1e-3)] for m in BASE) for t in taus) for k, label in KINDS})
 
 # ---- 5. the claim of Section 5 and Appendix app:res-lr: real modes, tau = 100
-print('\n== 5. claim: on the real-mode teacher with tau=100, CorrelationAdam reaches double precision for every step '
+print('\n== 5. claim: on the real-mode teacher with tau=100, BALM reaches double precision for every step '
       'size from 3e-3 to 3e-2, while no step size brings projection or spectral normalization below 1e-2')
 t = 100.0
 for m in METHODS:
@@ -181,14 +181,14 @@ dp = [lr for lr in LRS if E[('normal', t, O, lr)] < 1e-13]
 lo = {m: min(E[('normal', t, m, lr)] for lr in LRS) for m in ['proj', 'sn']}
 hi = {m: max(E[('normal', t, m, lr)] for lr in LRS) for m in ['proj', 'sn']}
 dpmax = max(E[('normal', t, O, lr)] for lr in dp)
-print('   CorrelationAdam step sizes below 1e-13:', dp, '=', lrs_txt(dp),
+print('   BALM step sizes below 1e-13:', dp, '=', lrs_txt(dp),
       f'; largest of their errors {dpmax:.2e} ({err_txt(dpmax)})')
 print('   lowest / highest final error over the five step sizes: ' + '; '.join(
     f'{NAMES[m]} {lo[m]:.3f} ({err_txt(lo[m])}) / {hi[m]:.3f} ({err_txt(hi[m])})' for m in lo))
 print('   CLAIM HOLDS:', dp == [3e-3, 1e-2, 3e-2] and all(v >= 1e-2 for v in lo.values()))
 
-# ---- 6. step sizes at which CorrelationAdam reaches double precision (and 1e-6, 1e-3), every teacher
-print('\n== 6. step sizes at which CorrelationAdam ends below the error, per teacher (all are contiguous ranges of the grid)')
+# ---- 6. step sizes at which BALM reaches double precision (and 1e-6, 1e-3), every teacher
+print('\n== 6. step sizes at which BALM ends below the error, per teacher (all are contiguous ranges of the grid)')
 for k, label in KINDS:
     print(f'-- {label}')
     for t in taus:
@@ -206,10 +206,10 @@ for k, label in KINDS:
                 upto = max((tt for tt in taus if all(E[(k, x, m, lr)] < thr for x in taus if x <= tt)), default=None)
                 s.append(f'{lr:g}<{thr:g}:{upto:g}' if upto else f'{lr:g}<{thr:g}:None')
         print(f'   {label:18s} {NAMES[m]:24s}', ' '.join(s))
-print('CorrelationAdam, real modes, step size 1e-2: final error at each tau:',
+print('BALM, real modes, step size 1e-2: final error at each tau:',
       {t: f'{E[("normal", t, O, 1e-2)]:.1e} ({err_txt(E[("normal", t, O, 1e-2)])})' for t in taus})
 ndp = [cnt[('normal', t, O, 1e-13)] for t in taus]
-print('CorrelationAdam, real modes: number of step sizes at double precision per tau', ndp,
+print('BALM, real modes: number of step sizes at double precision per tau', ndp,
       '; non-increasing from tau=30 on:', all(a >= b for a, b in zip(ndp[1:], ndp[2:])))
 
 # ---- 7. non-normal teachers
@@ -217,11 +217,11 @@ print('\n== 7. non-normal teachers (not reported in the paper)')
 for m in METHODS:
     c = [cnt[('nonnormal', t, m, 1e-3)] for t in taus]
     print(f'   {NAMES[m]:24s} counts below 1e-3 per tau {c}: min {min(c)}, max {max(c)}, total {sum(c)} of 35')
-print('   timescales at which CorrelationAdam has a smaller count below 1e-3 than every baseline:',
+print('   timescales at which BALM has a smaller count below 1e-3 than every baseline:',
       [t for t in taus if cnt[('nonnormal', t, O, 1e-3)] < min(cnt[('nonnormal', t, m, 1e-3)] for m in BASE)])
-print('   timescales at which CorrelationAdam has the smallest count below 1e-3, ties included:',
+print('   timescales at which BALM has the smallest count below 1e-3, ties included:',
       [t for t in taus if cnt[('nonnormal', t, O, 1e-3)] <= min(cnt[('nonnormal', t, m, 1e-3)] for m in BASE)])
-print('   timescales at which CorrelationAdam has no step size below 1e-3:',
+print('   timescales at which BALM has no step size below 1e-3:',
       [t for t in taus if cnt[('nonnormal', t, O, 1e-3)] == 0])
 for t in taus:
     b = {m: min(E[('nonnormal', t, m, lr)] for lr in LRS) for m in METHODS}
@@ -246,25 +246,25 @@ def runs_below(kinds, m): return sum(cnt[(k, t, m, 1e-3)] for k in kinds for t i
 print('P1 real+oscillatory teachers:', len(RO) * len(taus))
 print('P1 reached with >=1 / all five step sizes: ' + '; '.join(
     f'{NAMES[m]} {teachers(RO, m, 1)} and {teachers(RO, m, len(LRS))}' for m in [O] + BASE))
-print('P1 CorrelationAdam all five at:', [(KNAME[k], t) for k in RO for t in taus if cnt[(k, t, O, 1e-3)] == len(LRS)])
+print('P1 BALM all five at:', [(KNAME[k], t) for k in RO for t in taus if cnt[(k, t, O, 1e-3)] == len(LRS)])
 print('P1 runs below 1e-3 (of %d): ' % (len(RO) * len(taus) * len(LRS)) + '; '.join(
     f'{NAMES[m]} {runs_below(RO, m)}' for m in [O] + BASE))
 t300 = min(t for t in taus if not any(cnt[(k, tt, m, 1e-3)] for k in RO for tt in taus if tt >= t for m in BASE))
 print('P1 smallest tau from which no baseline reaches 1e-3 with any step size (real, oscillatory):', t300)
-print('P1 CorrelationAdam reaches 1e-3 at: real', [t for t in taus if cnt[('normal', t, O, 1e-3)]],
+print('P1 BALM reaches 1e-3 at: real', [t for t in taus if cnt[('normal', t, O, 1e-3)]],
       '; oscillatory up to', max(t for t in taus if cnt[('rotation', t, O, 1e-3)]))
 more = [(KNAME[k], t, NAMES[m], cnt[(k, t, m, 1e-3)], cnt[(k, t, O, 1e-3)]) for k in RO for t in taus for m in BASE
         if cnt[(k, t, m, 1e-3)] > cnt[(k, t, O, 1e-3)]]
-print('P1 baseline with a larger count than CorrelationAdam at 1e-3 (real, oscillatory):', more,
+print('P1 baseline with a larger count than BALM at 1e-3 (real, oscillatory):', more,
       '; number of such teachers:', len({(x[0], x[1]) for x in more}), 'of', len(RO) * len(taus))
-print(f'P1 tau=100, real: CorrelationAdam at double precision with {lrs_txt(dp)}, at most {err_txt(dpmax)}; '
+print(f'P1 tau=100, real: BALM at double precision with {lrs_txt(dp)}, at most {err_txt(dpmax)}; '
       f'with 1e-3 {err_txt(E[("normal", 100.0, O, 1e-3)])}; with 1e-1 {err_txt(E[("normal", 100.0, O, 1e-1)])}; '
       f'projected Adam and spectral normalization at least {err_txt(min(lo.values()))}')
-print('P1 double-precision step sizes of CorrelationAdam, real modes: ' + '; '.join(
+print('P1 double-precision step sizes of BALM, real modes: ' + '; '.join(
     f'tau={t:g}: {lrs_txt([lr for lr in LRS if E[("normal", t, O, lr)] < 1e-13])}' for t in taus)
     + f'; at tau=1e4, 1e-2 ends at {err_txt(E[("normal", 10000.0, O, 1e-2)])}')
 dps = [{lr for lr in LRS if E[('normal', t, O, lr)] < 1e-13} for t in taus if t >= 30]
-print('P1 from tau=30 on, each double-precision range of CorrelationAdam (real modes) contains the next one '
+print('P1 from tau=30 on, each double-precision range of BALM (real modes) contains the next one '
       '(the range never widens):', all(b <= a for a, b in zip(dps, dps[1:])))
 up = max(tt for tt in taus if all(E[('normal', x, O, 1e-2)] < 1e-13 for x in taus if x <= tt))
 print(f'P1 step size 1e-2 at double precision on every real-mode teacher up to tau={up:g}; largest tau at which '
@@ -274,7 +274,7 @@ print('P2 non-normal: every baseline reaches 1e-3 at all seven timescales:',
       all(cnt[('nonnormal', t, m, 1e-3)] >= 1 for t in taus for m in BASE),
       '; fewest step sizes per baseline:', [min(cnt[('nonnormal', t, m, 1e-3)] for t in taus) for m in BASE],
       '; runs below 1e-3 (of 35):', [runs_below(NN, m) for m in BASE], 'against', runs_below(NN, O))
-print('P2 CorrelationAdam all five at tau', [t for t in taus if cnt[('nonnormal', t, O, 1e-3)] == len(LRS)],
+print('P2 BALM all five at tau', [t for t in taus if cnt[('nonnormal', t, O, 1e-3)] == len(LRS)],
       '; fewer than every baseline at', [t for t in taus if cnt[('nonnormal', t, O, 1e-3)]
                                          < min(cnt[('nonnormal', t, m, 1e-3)] for m in BASE)],
       '; none at', [t for t in taus if cnt[('nonnormal', t, O, 1e-3)] == 0],

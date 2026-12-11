@@ -76,7 +76,7 @@ ax.set_xlabel(r'Teacher timescale $\tau_\star$'); ax.set_ylabel('Relative error'
 panel_label(ax, '(a) Error after 2000 steps')
 
 # (b) steps to 1e-3; runs that never get there within the budget are crosses above the budget line, 5 pt apart
-# as in fig_teacher.py, but only methods that miss somewhere get a row (here only CorrelationAdam, in the first row)
+# as in fig_teacher.py, but only methods that miss somewhere get a row (here only BALM, in the first row)
 ax = axes[1]; row = 0
 for key, sty in METHODS:
     xs, ys, miss = [], [], []
@@ -141,7 +141,7 @@ for k, _ in METHODS:
     miss = [int(t) for t in taus if (t, k) not in fastest]
     print(f'  {NAME[dict(METHODS)[k]]:<26} max {max(hs)[0]} at tau={int(max(hs)[1])}; never reaches {THR} at tau={miss}')
 
-print('\nper timescale: rank of CorrelationAdam and comparison with each baseline')
+print('\nper timescale: rank of BALM and comparison with each baseline')
 for t in taus:
     o_e, o_h = best[(t, 'ours_noT')], fastest.get((t, 'ours_noT'))
     more_acc = [b for b in BASE if best[(t, b)] < o_e]
@@ -155,18 +155,18 @@ for t in taus:
           f'({fastest[(t, fb)]} steps); ratio ours/fastest baseline = {"%.2f" % ratio if ratio else "n/a"}; '
           f'slowest of the four: {all(b in faster for b in BASE)}')
 
-# the statement of Appendix app:limitations: "every baseline converges faster than CorrelationAdam"
+# the statement of Appendix app:limitations: "every baseline converges faster than BALM"
 ok = [int(t) for t in taus if all((t, b) in fastest and (fastest.get((t, 'ours_noT')) is None or
                                                           fastest[(t, b)] < fastest[(t, 'ours_noT')]) for b in BASE)]
-print(f'\n"every baseline reaches {THR} in fewer steps than CorrelationAdam" holds at tau = {ok}; '
+print(f'\n"every baseline reaches {THR} in fewer steps than BALM" holds at tau = {ok}; '
       f'fails at tau = {[int(t) for t in taus if int(t) not in ok]}')
 for t in taus:
     for b in BASE:
         if (t, 'ours_noT') in fastest and ((t, b) not in fastest or fastest[(t, b)] > fastest[(t, 'ours_noT')]):
-            print(f'  exception: tau={int(t)} {NAME[b]} needs {fastest.get((t, b))} steps, CorrelationAdam '
+            print(f'  exception: tau={int(t)} {NAME[b]} needs {fastest.get((t, b))} steps, BALM '
                   f'{fastest[(t, "ours_noT")]}')
 lo = [int(t) for t in taus if best[(t, 'ours_noT')] < best[(t, 'chart')]]
-print(f'CorrelationAdam ends below the fixed chart at tau = {lo}')
+print(f'BALM ends below the fixed chart at tau = {lo}')
 ratios = [fastest[(t, 'ours_noT')] / min(fastest[(t, b)] for b in BASE if (t, b) in fastest)
           for t in taus if (t, 'ours_noT') in fastest]
 print(f'ratio of steps (ours / fastest baseline) where ours reaches {THR}: '
@@ -188,5 +188,5 @@ for thr in ['0.1', '0.01', '0.0001']:
         print(f'   {short[k]:<6} {hs}')
 o = fast_thr[('0.1', 'ours_noT')]
 fb = [min(fast_thr[('0.1', b)][i] for b in BASE) for i in range(len(taus))]
-print(f'threshold 0.1: CorrelationAdam needs {min(o)} to {max(o)} steps; minus the fastest baseline: '
+print(f'threshold 0.1: BALM needs {min(o)} to {max(o)} steps; minus the fastest baseline: '
       f'{[a - b for a, b in zip(o, fb)]} -> at most {max(a - b for a, b in zip(o, fb))} steps behind')

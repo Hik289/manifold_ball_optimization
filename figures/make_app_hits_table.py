@@ -10,8 +10,8 @@ from paths import ROOT, results_path, TABLES
 OUT = os.path.join(TABLES, 'appx_teacher_dynamics_rows.tex')
 LRS = [1e-3, 3e-3, 1e-2, 3e-2, 1e-1]
 THRS = ['0.01', '0.0001']
-METHODS = ['proj', 'sn', 'chart', 'ours_noT']          # data key 'ours_noT' is CorrelationAdam
-NAMES = {'proj': 'Projected', 'sn': 'Spectral', 'chart': 'Chart', 'ours_noT': 'CorrelationAdam'}
+METHODS = ['proj', 'sn', 'chart', 'ours_noT']          # data key 'ours_noT' is BALM
+NAMES = {'proj': 'Projected', 'sn': 'Spectral', 'chart': 'Chart', 'ours_noT': 'BALM'}
 
 
 def tau_tex(t):
@@ -62,29 +62,29 @@ for thr in THRS:
 
 # ---- numbers quoted in the text
 O = 'ours_noT'
-print('\nCorrelationAdam reaches both thresholds at every tau:', all(fast[(t, O, thr)][0] is not None
+print('\nBALM reaches both thresholds at every tau:', all(fast[(t, O, thr)][0] is not None
                                                                   for t in taus for thr in THRS))
 print('largest tau at which each method reaches the threshold within 2000 steps:')
 for thr in THRS:
     print(f'   {float(thr):g}: ' + ', '.join(f'{NAMES[m]} {max((t for t in taus if fast[(t, m, thr)][0] is not None), default=None)}'
                                          for m in METHODS))
-print('fastest step size of CorrelationAdam per tau (1e-2 / 1e-4):',
+print('fastest step size of BALM per tau (1e-2 / 1e-4):',
       {t: (fast[(t, O, '0.01')][1], fast[(t, O, '0.0001')][1]) for t in taus})
-print('further steps of CorrelationAdam from 1e-2 to 1e-4 (same run when both step sizes agree):')
+print('further steps of BALM from 1e-2 to 1e-4 (same run when both step sizes agree):')
 for t in taus:
     (h2, l2), (h4, l4) = fast[(t, O, '0.01')], fast[(t, O, '0.0001')]
     print(f'   tau={t:g}: {h4} - {h2} = {h4 - h2} steps, step sizes {l2:g} / {l4:g}', 'same run' if l2 == l4 else 'DIFFERENT RUNS')
-print('fewest steps of any baseline vs CorrelationAdam:')
+print('fewest steps of any baseline vs BALM:')
 for thr in THRS:
     for t in taus:
         b = [(fast[(t, m, thr)][0], m) for m in METHODS[:-1] if fast[(t, m, thr)][0] is not None]
         o = fast[(t, O, thr)][0]
         if b:
             hb, mb = min(b)
-            print(f'   {float(thr):g} tau={t:g}: best baseline {NAMES[mb]} {hb}, CorrelationAdam {o}, ratio {hb / o:.1f}')
+            print(f'   {float(thr):g} tau={t:g}: best baseline {NAMES[mb]} {hb}, BALM {o}, ratio {hb / o:.1f}')
         else:
-            print(f'   {float(thr):g} tau={t:g}: no baseline reaches it; CorrelationAdam {o}')
-print('growth of the steps of CorrelationAdam from tau=300 to tau=1e4 (exponent of a power law through the two points):')
+            print(f'   {float(thr):g} tau={t:g}: no baseline reaches it; BALM {o}')
+print('growth of the steps of BALM from tau=300 to tau=1e4 (exponent of a power law through the two points):')
 for thr in ['0.01', '0.001', '0.0001']:
     a, b = fast[(300.0, O, thr)][0], fast[(10000.0, O, thr)][0]
     print(f'   {float(thr):g}: {a} -> {b}, factor {b / a:.1f} for a {10000 / 300:.1f}-fold timescale, '
@@ -108,5 +108,5 @@ for thr in THRS:
             print(f'   {float(thr):g} tau={t:<6g} {NAMES[m]:15s} lr={lr:<6g} hit {h:<5d} '
                   f'lowest before rising {low:.1e}; back above at step {None if back is None else 5 * back}; '
                   f'highest afterwards {max(a[j0:]):.1e}; |final| {abs(r["final"]):.2e}')
-print('|final| of CorrelationAdam at tau=100 (real) for every step size:',
+print('|final| of BALM at tau=100 (real) for every step size:',
       {lr: f'{abs(runs[("normal", 100.0, O, lr)]["final"]):.1e}' for lr in LRS})

@@ -2,7 +2,7 @@
 ||W||_2 < 1, final state -> MLP classifier. The final state is computed exactly as sum_k W^k B x_{T-1-k}."""
 import argparse, json, os, time, math
 import torch, torch.nn as nn, torch.nn.functional as F
-from mbopt import CorrelationAdam, project_spectral, spectral_soft, exp_chart, log0, orthogonal_exp
+from mbopt import BALM, project_spectral, spectral_soft, exp_chart, log0, orthogonal_exp
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--task', default='psmnist', choices=['smnist', 'psmnist', 'sfmnist', 'psfmnist', 'scifar'])
@@ -85,7 +85,7 @@ rec = [p for nm, p in model.named_parameters() if nm in ('Wr', 'V', 'S')]
 oth = [p for nm, p in model.named_parameters() if nm not in ('Wr', 'V', 'S')]
 m = args.method
 if m in ('ours', 'ours_noT', 'ours_elem'):
-    opt_rec = CorrelationAdam(rec, lr=args.lr, second='elem' if m == 'ours_elem' else 'scalar', transport=(m != 'ours_noT'),
+    opt_rec = BALM(rec, lr=args.lr, second='elem' if m == 'ours_elem' else 'scalar', transport=(m != 'ours_noT'),
                          compute_device=torch.device('cpu'))
 else:
     opt_rec = torch.optim.Adam(rec, lr=args.lr)
@@ -110,7 +110,7 @@ for ep in range(1, args.epochs + 1):
         opt_rec.step(); opt_oth.step()
         if m == 'proj':
             for p in rec: project_spectral(p, args.cap)
-        if m == 'chart_cap':   # same cap as CorrelationAdam: memory coordinates mu_i(W) = sigma_i(V) <= 7
+        if m == 'chart_cap':   # same cap as BALM: memory coordinates mu_i(W) = sigma_i(V) <= 7
             with torch.no_grad():
                 for p in rec:
                     U_, s_, Vh_ = torch.linalg.svd(p.detach().double().cpu(), full_matrices=False)

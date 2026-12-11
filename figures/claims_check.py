@@ -29,7 +29,7 @@ ok = True
 for g, t, name in BENCH:
     rs = {m: best(g, t, m) for m in METHODS}
     if rs['ours_noT'] is None:
-        print(f'{name}: CorrelationAdam run not finished'); ok = False; continue
+        print(f'{name}: BALM run not finished'); ok = False; continue
     acc = {m: (round(100 * r['best']['test_acc'], 2) if r else None) for m, r in rs.items()}
     bl = max(v for m, v in acc.items() if m != 'ours_noT' and v is not None)
     red = 100 * ((100 - bl) - (100 - acc['ours_noT'])) / (100 - bl)
@@ -70,7 +70,7 @@ print(f'last 100 epochs: ours ahead by {["%.2f" % v for v in margins]} points')
 if (min(first_o), max(first_o), min(first_b), max(first_b)) != (10, 160, 40, 1760): ok = False; print('   !! speed range changed')
 if min(margins) <= 0 or round(min(margins), 2) != 0.35 or round(max(margins)) != 16: ok = False; print('   !! margins changed')
 # teachers (Section 5.1): step-size grid for real modes at tau = 1e3 (Figure 3c), and the cost exponent
-# of CorrelationAdam beyond tau = 300 (Figure 3d)
+# of BALM beyond tau = 300 (Figure 3d)
 import math
 sweep, hits = {}, {}
 for f in glob.glob(results_path('teacher', '*.json')):

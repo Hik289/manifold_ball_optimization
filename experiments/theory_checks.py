@@ -9,7 +9,7 @@ import torch
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 sys.path.insert(0, os.path.join(ROOT, 'src'))
 from mbopt.ball import svd_parts, exp0, mobius_add, mobius_chart, distance  # noqa: E402
-from mbopt.optim import CorrelationAdam  # noqa: E402
+from mbopt.optim import BALM  # noqa: E402
 
 torch.set_default_dtype(torch.float64)
 gen = torch.Generator().manual_seed(0)
@@ -103,7 +103,7 @@ O1, O2 = rand_orth(m), rand_orth(n)
 x = torch.tensor([0.3, -0.8, 1.5, 0.1])
 D = torch.zeros(m, n); D[:p, :p] = torch.diag(torch.tanh(x))
 Wp = torch.nn.Parameter(O1 @ D @ O2.T)
-opt = CorrelationAdam([Wp], lr=lr, transport=False, second='scalar', compute_device=torch.device('cpu'), mu_max=None)
+opt = BALM([Wp], lr=lr, transport=False, second='scalar', compute_device=torch.device('cpu'), mu_max=None)
 a_t = 0.8
 f = lambda W: ((torch.linalg.svdvals(W) ** 2 - a_t) ** 2).sum()
 xs = x.clone(); mm = torch.zeros(p); vv = torch.tensor(0.0); b1, b2, eps = 0.9, 0.999, 1e-8
@@ -165,24 +165,23 @@ def one_minus(x):
 
 
 rows = [
-    (r'Thm.~\ref{thm:main-step}', r'$|d(\hat W_t,\hat W_{t+1})-\eta_t\fnorm{u_t}|/(\eta_t\fnorm{u_t})$, steps of length $10^{-3}$ to $10$', r'$0$', sci(out['step']['rel_err_length'])),
-    (r'Thm.~\ref{thm:main-step}', r'$\fnorm{\varphi_{\hat W_t}(\hat W_{t+1})-Z_t}/\fnorm{Z_t}$', r'$0$', sci(out['step']['rel_err_chart'])),
+    (r'Thm.~\ref{thm:main-step}', r'$|d(W_t,W_{t+1})-\eta_t\fnorm{u_t}|/(\eta_t\fnorm{u_t})$, steps of length $10^{-3}$ to $10$', r'$0$', sci(out['step']['rel_err_length'])),
+    (r'Thm.~\ref{thm:main-step}', r'$\fnorm{\varphi_{W_t}(W_{t+1})-Z_t}/\fnorm{Z_t}$', r'$0$', sci(out['step']['rel_err_chart'])),
     (r'Prop.~\ref{prop:main-frame}', r'$|g_B(\Theta_{A\to B}X,\Theta_{A\to B}X)/g_A(X,X)-1|$', r'$0$', sci(out['frame']['isometry'])),
     (r'Prop.~\ref{prop:main-frame}', r'relative error of $\Theta_{B\to C}\circ\Theta_{A\to B}=\Theta_{A\to C}$', r'$0$', sci(out['frame']['composition'])),
     (r'Prop.~\ref{prop:main-frame}', r'relative error of rotation equivariance', r'$0$', sci(out['frame']['equivariance'])),
-    (r'Prop.~\ref{prop:main-reduction}', r'largest gap between $\sigma(\hat W_t)$ and $|\tanh x_t|$ over $300$ steps', r'$0$', sci(out['reduction']['max_singular_value_gap'])),
+    (r'Prop.~\ref{prop:main-reduction}', r'largest gap between $\sigma(W_t)$ and $|\tanh z_t|$ over $300$ steps', r'$0$', sci(out['reduction']['max_singular_value_gap'])),
     (r'Thm.~\ref{thm:main-lipschitz}', r'largest ratio $\norm{\mu(A)-\mu(B)}_2/d(A,B)$', r'$\le1$', f"${out['memory']['lipschitz_max_ratio']:.2f}$"),
     (r'Thm.~\ref{thm:main-lipschitz}', r'smallest ratio for two points of one maximal flat', r'$=1$', one_minus(out['memory']['flat_min_ratio'])),
-    (r'Cor.~\ref{cor:main-stable}', r'largest $\opnorm{\hat W_{t+1}}$ after steps of length up to $10$', r'$<1$', one_minus(out['step']['max_norm'])),
-    (r'Cor.~\ref{cor:main-memory}', r'largest $\max_i|\Delta\log\tilde\tau_i|/(2\eta_t\fnorm{u_t})$', r'$\le1$', f"${out['memory']['step_max_ratio']:.2f}$"),
+    (r'Cor.~\ref{cor:main-stable}', r'largest $\opnorm{W_{t+1}}$ after steps of length up to $10$', r'$<1$', one_minus(out['step']['max_norm'])),
     (r'Cor.~\ref{cor:main-memory}', r'largest $\max_i|\Delta\log\tau_i|/(2\eta_t\fnorm{u_t})$', r'$\le1$', f"${out['memory']['step_max_ratio_tau']:.2f}$"),
     (r'Thm.~\ref{thm:main-fisher}', r'$M\,\mathrm{Var}(\hat\mu_i)$ over $24$ canonical correlations (Figure~\ref{fig:theory}c)', r'$1$', f"${out['fisher']['min']:.2f}$ to ${out['fisher']['max']:.2f}$"),
 ]
 for s in out['solver']['rows']:
-    rows.append((r'Prop.~\ref{prop:main-solver}', f"Picard steps to accuracy $10^{{-8}}\\delta_0$, worst-case layer at radius $r={s['radius']:g}$", f"$\\le{s['bound']}$", f"${s['measured']}$"))
+    rows.append((r'Prop.~\ref{prop:main-solver}', f"Picard steps to accuracy $10^{{-8}}\\delta_0$ for a worst-case layer at radius $r={s['radius']:g}$", f"$\\le{s['bound']}$", f"${s['measured']}$"))
 lines = []
 for i, (res, q, pred, meas) in enumerate(rows):
-    z = r'\rowcolor{zebrabg}' if i % 2 else r'\rowcolor{otherbg}'
+    z = r'\rowcolor{otherbg}'   # all rows white
     lines.append(f'{z}{res} & {q} & {pred} & {meas}\\\\')
 TABLES = os.path.join(ROOT, 'figures', 'out', 'tables')
 os.makedirs(TABLES, exist_ok=True)

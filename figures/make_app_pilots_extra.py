@@ -70,13 +70,13 @@ def section(t):
 section('(1) WHAT THE PILOT SCRIPTS RUN (experiments/pilots)')
 rnn, seq, ign, dsy = (src(PILOT_SRC, f) for f in ('run_rnn.py', 'run_seq.py', 'run_ignn.py', 'run_daisy.py'))
 for name, s in (('run_rnn.py', rnn), ('run_seq.py', seq), ('run_ignn.py', ign)):
-    # 'ours' is CorrelationAdam with parallel transport (transport=True), 'ours_noT' the paper's method (Moebius frame,
+    # 'ours' is BALM with parallel transport (transport=True), 'ours_noT' the paper's method (Moebius frame,
     # transport=False); both with the scalar second moment. Every other key trains its variable with torch Adam.
     assert "transport=(m != 'ours_noT')" in s and "second='elem' if m == 'ours_elem' else 'scalar'" in s, name
     assert "opt_rec = torch.optim.Adam(rec, lr=args.lr)" in s, name
     assert 'mu_max' not in s, name                                     # the cap is the default of the optimizer
-    print(f"  {name}: 'ours' -> CorrelationAdam(transport=True, second='scalar'), the parallel-transport variant; "
-          f"'ours_noT' -> CorrelationAdam(transport=False), the paper's method (Moebius frame); others: torch Adam; "
+    print(f"  {name}: 'ours' -> BALM(transport=True, second='scalar'), the parallel-transport variant; "
+          f"'ours_noT' -> BALM(transport=False), the paper's method (Moebius frame); others: torch Adam; "
           f"mu_max not passed (default of the optimizer)")
 assert "radius=args.kappa" in ign                                       # graphs: the ball of radius kappa
 # losses, metrics and the selection of the reported evaluation
@@ -129,7 +129,7 @@ BASE = ['proj', 'sn', 'chart', 'adam', 'orth', 'ignn']
 SPEC = ['proj', 'sn', 'chart']            # the baselines that bound sigma_1(W)
 OURS = ['ours_noT', 'ours']
 HIGHER = dict(copy=True, adding=False, ett=False, graph=True)
-NAME = dict(ours_noT='CorrelationAdam (frame)', ours='transport variant', proj='projected Adam',
+NAME = dict(ours_noT='BALM (frame)', ours='transport variant', proj='projected Adam',
             sn='spectral normalization', chart='fixed chart', adam='unconstrained Adam', orth='orthogonal RNN',
             ignn='IGNN projection')
 
@@ -269,7 +269,7 @@ LR_SEQ, LR_G = lr_by_kind['copy'][0], lr_by_kind['graph'][0]
 assert all(v == [LR_SEQ] for k, v in lr_by_kind.items() if k != 'graph') and lr_by_kind['graph'] == [LR_G]
 assert all(v == [1 - 1e-4] for k, v in cap_by_kind.items() if k != 'graph')
 CAP_PILOT = 1 - 1e-4
-# main study: CorrelationAdam 1e-2, Euclidean baselines 1e-3 (finished runs in results/seq and results/ucr)
+# main study: BALM 1e-2, Euclidean baselines 1e-3 (finished runs in results/seq and results/ucr)
 main_lr = {}
 for f in glob.glob(os.path.join(RAW, 'seq', '*.json')) + glob.glob(os.path.join(RAW, 'ucr', '*.json')):
     r = json.load(open(f))
@@ -278,7 +278,7 @@ print(f'  step sizes of the finished runs of the main study: { {m: sorted(v) for
 assert main_lr['ours_noT'] == {1e-2} and main_lr['proj'] == {1e-3} and main_lr['sn'] == {1e-3}
 RATIO = main_lr['ours_noT'].pop() / LR_SEQ
 assert abs(RATIO - 10) < 1e-9
-print(f'  pilot step size on the sequence tasks / main step size of CorrelationAdam: 1/{RATIO:g}; equal to the main '
+print(f'  pilot step size on the sequence tasks / main step size of BALM: 1/{RATIO:g}; equal to the main '
       f'step size of projected Adam and spectral normalization: {LR_SEQ in main_lr["proj"] and LR_SEQ in main_lr["sn"]}')
 var_rows = {v: [d['pdir'] + '/' + d['pre'] for d in DATA if v in d['runs']] for v in OURS}
 var_started = {v: [d['pdir'] + '/' + d['pre'] for d in DATA if v in d['started']] for v in OURS}
@@ -428,7 +428,7 @@ assert NOBOLD == ['pilot1/copy100', 'pilot3/adding200']
 # with the regenerated validation sets instead of the expected chance level, the adding row has no bold either
 dA = [d for d in DATA if d['kind'] == 'adding'][0]
 assert all(r['vsel'] > REG['validation'] for r in dA['runs'].values())
-# in every row with bold, the bold value is a baseline: no variant of CorrelationAdam has the best value of a row
+# in every row with bold, the bold value is a baseline: no variant of BALM has the best value of a row
 for d in DATA:
     if d['learned']:
         rnd = {m: float(fmt(r['val'], d['kind'])) for m, r in d['runs'].items()}
@@ -450,7 +450,7 @@ for d in DATA:
                        f"ahead: {ahead})")
     print(f"  {d['pdir']}/{d['pre']:<15} best baseline {bb} {fmt(runs[bb]['val'], kind)}; " +
           ('; '.join(msg) if msg else 'no result of either variant'))
-print(f'  a variant of CorrelationAdam ahead of the best baseline in some row: {ahead_any}')
+print(f'  a variant of BALM ahead of the best baseline in some row: {ahead_any}')
 assert not ahead_any                                                   # "In no pilot ... more accurate"
 print('  within the epochs that every run of a row reached (rows whose runs ended at different epochs):')
 COMMON = {}
@@ -724,13 +724,13 @@ section('(8) METHODS TABLE: THE CODE (src/mbopt, experiments/run_smnist.py, expe
         'run_ignn.py)')
 sys.path.insert(0, CODE)
 import scipy.linalg
-from mbopt import (CorrelationAdam, project_spectral, spectral_soft, exp_chart, orthogonal_exp, log0, svd_parts, exp0,
+from mbopt import (BALM, project_spectral, spectral_soft, exp_chart, orthogonal_exp, log0, svd_parts, exp0,
                    mobius_add, distance)
 import mbopt
 assert os.path.dirname(os.path.dirname(os.path.abspath(mbopt.__file__))) == os.path.abspath(CODE)
 smn, ucr, osrc = src(EXP, 'run_smnist.py'), src(EXP, 'run_ucr.py'), src(CODE, 'mbopt', 'optim.py')
 CHECKS = [
-    ("CorrelationAdam for 'ours', 'ours_noT', 'ours_elem' (both scripts)", "if m in ('ours', 'ours_noT', 'ours_elem'):", (smn, ucr)),
+    ("BALM for 'ours', 'ours_noT', 'ours_elem' (both scripts)", "if m in ('ours', 'ours_noT', 'ours_elem'):", (smn, ucr)),
     ("transport except for 'ours_noT', scalar v except for 'ours_elem'", "second='elem' if m == 'ours_elem' else 'scalar', transport=(m != 'ours_noT')", (smn, ucr)),
     ('mu_max not passed: default 7 applies', "compute_device=torch.device('cpu'))", (smn, ucr)),
     ('every other method: torch Adam on its variable', 'opt_rec = torch.optim.Adam(rec, lr=args.lr)', (smn, ucr)),
@@ -789,7 +789,7 @@ def build(m, lr, mu_max=MU_CAP):
     else:
         th = torch.nn.Parameter(W0.float()); Wf = lambda: th
     if m in OURS3:
-        opt = CorrelationAdam([th], lr=lr, second='elem' if m == 'ours_elem' else 'scalar',
+        opt = BALM([th], lr=lr, second='elem' if m == 'ours_elem' else 'scalar',
                               transport=(m != 'ours_noT'), compute_device=torch.device('cpu'), mu_max=mu_max)
     else:
         opt = torch.optim.Adam([th], lr=lr)
@@ -925,7 +925,7 @@ for m in ('proj', 'sn', 'chart_cap', 'ours_noT', 'ours', 'ours_elem'):
     assert LOGGED[m]['ge1'] == 0
 INBALL_MAX = max(LOGGED[m]['max'] for m in ('proj', 'sn', 'chart_cap', 'ours_noT', 'ours', 'ours_elem'))
 print(f'  largest sigma_1 of any run of projected Adam, spectral normalization, the capped chart and the three variants '
-      f'of CorrelationAdam: {INBALL_MAX:.10f} (< 1)')
+      f'of BALM: {INBALL_MAX:.10f} (< 1)')
 CHART_EXC = CH5['max'] - 1
 print(f"  fixed chart on the five benchmarks of Table 2: {len(CH5['runs'])} runs (all finished: {CH5['done']}), "
       f"{len(CH5['ge1'])} with sigma_1 >= 1 at some evaluation ({sorted(CH5['ge1'])}), step sizes {sorted(CH5['lrs'])}, "
@@ -1136,10 +1136,10 @@ section('(12) NUMBERS OF THE SNIPPETS, IN ORDER (pilot table caption, pilot para
 print(f'  pilot caption: chance {pct(ACC0)}%; 1/6 = {MSE0:.4f}; 10 ln 8 / {L_COPY} = {CE0:.4f}')
 print(f'  table group headers: step size {LR_SEQ:g} (memory tasks, forecasting), {LR_G:g} (graphs); 128 states (memory), '
       f'64 states, window 96, horizon 96 (forecasting); 128 channels, kappa 0.95 (pilot2) or 0.99 (pilot6) (graphs)')
-print(f'  P1: step sizes {LR_SEQ:g} (copy, adding, ETT; Section 5: Euclidean baselines {LR_SEQ:g}, CorrelationAdam '
+print(f'  P1: step sizes {LR_SEQ:g} (copy, adding, ETT; Section 5: Euclidean baselines {LR_SEQ:g}, BALM '
       f'{LR_SEQ * RATIO:g} = {RATIO:g} times larger: "a tenth"), {LR_G:g} (graphs); pilot clip 1 - {1 - CAP_PILOT:.0e} '
       f'instead of 1 - {1 - C:.0e}; rows in which the transport variant is the only variant with a result: '
-      f'{len(ONLY_T)} of {len(DATA)}; CorrelationAdam (frame) on Cora and CiteSeer 0.5% labels: last saved epoch '
+      f'{len(ONLY_T)} of {len(DATA)}; BALM (frame) on Cora and CiteSeer 0.5% labels: last saved epoch '
       f'{FRAME_LAST} of {FRAME_PLAN}; ETTh1 (dagger): neither variant; runs started {nstart}, with a result {nres}, '
       f'finished {nfin} (graphs only); copy/adding/ETT last saved at epoch {seq_last[0]} to {seq_last[-1]} of '
       f'{seq_plan[0]}; kappa = {KAPPA_P2:g}: transport variant at or above kappa at {EXC_CH} of {EXC_N} evaluations '

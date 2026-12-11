@@ -1,8 +1,8 @@
-"""Appendix: the jumps of the training loss of CorrelationAdam and its cap (Table tab:app-cap-events).
+"""Appendix: the jumps of the training loss of BALM and its cap (Table tab:app-cap-events).
 
 Writes figures/out/tables/appx_variants_cap.tex in full (Table tab:app-cap-events and one paragraph, for Appendix
 app:res-dynamics) and prints every number quoted there (run: python figures/make_app_variants_cap.py). The runs
-of the two variants of CorrelationAdam on permuted MNIST are no longer reported in the paper; the script still loads
+of the two variants of BALM on permuted MNIST are no longer reported in the paper; the script still loads
 them and prints their numbers, because several checks of the cap events use them.
 
 Definitions
@@ -11,7 +11,7 @@ Definitions
                   updates best only when va > best['val']); checked against the stored best of every run used
   mu_1            artanh(smax), the largest memory coordinate of the recurrent weight. The logs hold the singular
                   values of the single-precision weight, computed in double precision (run_smnist.py, run_ucr.py)
-  at the cap      mu_1 >= MU_MAX - TOL with TOL = 0.01. CorrelationAdam caps its double-precision copy exactly at
+  at the cap      mu_1 >= MU_MAX - TOL with TOL = 0.01. BALM caps its double-precision copy exactly at
                   MU_MAX (src/mbopt/optim.py), so a logged mu_1 above MU_MAX comes from rounding that copy to
                   single precision; such excesses reach 0.004 (five reported runs) and 0.011 (transport variants),
                   so the logs resolve the cap only to about 0.01. The script prints the range of tolerances that leaves
@@ -27,7 +27,7 @@ from paths import ROOT, RESULTS, TABLES
 RAW = RESULTS
 OUT = os.path.join(TABLES, 'appx_variants_cap.tex')
 
-MU_MAX = 7.0             # cap of CorrelationAdam in single precision (src/mbopt/optim.py, mu_max)
+MU_MAX = 7.0             # cap of BALM in single precision (src/mbopt/optim.py, mu_max)
 TOL = 0.01               # 'at the cap': mu_1 >= MU_MAX - TOL (see the docstring)
 JUMP = 100.0             # a jump: training loss more than JUMP times that of the previous evaluation
 LOW = 1e-6               # recovery: training loss back below LOW
@@ -284,7 +284,7 @@ S, P = B['sMNIST'], B['pMNIST']
 SL, PL = S['log'], P['log']
 assert [e['epoch'] for e in S['ev']] == [710, 1120, 1530, 1940] and [e['epoch'] for e in P['ev']] == [jump_frame]
 assert P['run']['file'] == var['ours_noT']['file'] and P['ev'][0]['low_after'] == F['low_after']
-assert all(e['cap'][1] for e in EV), 'a jump of CorrelationAdam without the cap'
+assert all(e['cap'][1] for e in EV), 'a jump of BALM without the cap'
 assert all(e['cap'][0] for e in S['ev']) and not P['ev'][0]['cap'][0]
 assert all(B[lab]['cap'] is None and not B[lab]['ev'] for lab in ('pFMNIST', 'sCIFAR', 'UWave'))
 assert all(e['rec'] is not None for e in S['ev']) and P['ev'][0]['rec'] is None
@@ -293,7 +293,7 @@ assert len(s_spacing) == 1, 'the jumps on sMNIST are not evenly spaced'
 assert S['ev'][1]['epoch'] < S['sel']['epoch'] < S['ev'][2]['epoch'], 'sMNIST: selected between jumps 2 and 3'
 assert max(mu(x['smax']) for x in PL) == P['ev'][0]['mu'][1], 'pMNIST: the largest logged mu_1 is at the jump'
 lb = [e['loss'][0] for e in EV]; la = [e['loss'][1] for e in EV]
-# the three further UCR series: CorrelationAdam jumps once, on FordA, from below the cap to the cap
+# the three further UCR series: BALM jumps once, on FordA, from below the cap to the cap
 extra = {t: reported('ucr', t, 'ours_noT') for t in EXTRA_UCR}
 for t, r in extra.items(): check_log(r)
 extra_jumps = {t: jumps(r['log']) for t, r in extra.items()}
@@ -418,7 +418,7 @@ times on pMNIST, each time at the cap, and not at all on the other benchmarks of
 
 # ================================================================================================ the snippet
 HEAD2 = """%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% Appendix results: jumps of the training loss of CorrelationAdam and its cap on the five benchmarks (Appendix
+% Appendix results: jumps of the training loss of BALM and its cap on the five benchmarks (Appendix
 % app:res-dynamics). Written in full by figures/make_app_variants_cap.py,
 % which prints every number quoted here (do not edit by hand: edit the script and rerun it).
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -459,7 +459,7 @@ print(f'before the first jump of any variant (epochs {F["before"][0]["epoch"]}-{
       f'{len(F["before"])} evaluations): the frame is below on the test set at {below} of them and above on the validation '
       f'set at {val_above} of them (transport, entrywise)')
 
-print('\n== variants of CorrelationAdam on pMNIST (not reported in the paper; used by the checks)')
+print('\n== variants of BALM on pMNIST (not reported in the paper; used by the checks)')
 print(f'{"variant":<12}{"file":<34}{"sel":>6}{"val":>8}{"test":>8}{"ep2000":>8}{"last100":>9}{"cap from":>9}{"jumps":>6}'
       f'{"lowest after 1st jump":>24}')
 for m, name, short, r in rows1:
@@ -485,7 +485,7 @@ print(f'  frame after its jump (epochs {jump_frame}-2000): training loss between
       f'(epoch {LF[jF - 1]["epoch"]}) {pct(LF[jF - 1]["val_acc"])}; last evaluation within {TOL} of the cap: epoch '
       f'{last_cap_frame}; mu_1 at epoch 2000 {mu(LF[-1]["smax"]):.6f}')
 
-print('\n== Table tab:app-cap-events (CorrelationAdam, reported runs)')
+print('\n== Table tab:app-cap-events (BALM, reported runs)')
 for g, t, label in BENCH:
     d = B[label]
     print(f'{label}: file {d["run"]["file"]}; step size {d["run"]["args"]["lr"]:g}; cap first reached at epoch {d["cap"]}; '
@@ -504,7 +504,7 @@ print(f'sMNIST: spacing of the jumps {s_spacing} epochs; mu_1 from epoch {S["cap
       f'(epoch {s_first_above}): {min(s_between):.6f} to {max(s_between):.6f} ({len(s_between)} evaluations); final '
       f'spectrum: {n_final_near} of {len(sv_final)} coordinates >= {MU_MAX - TOL:g} ({final_near_min:.6f} to {sv_final[0]:.6f}), '
       f'{n_final_above} above 7')
-print(f'further UCR series (CorrelationAdam): jumps {{name: epochs}} '
+print(f'further UCR series (BALM): jumps {{name: epochs}} '
       f'{ {t: [extra[t]["log"][i]["epoch"] for i in v] for t, v in extra_jumps.items()} }; FordA ({extra["FordA"]["file"]}) '
       f'at epoch {fa[1]["epoch"]}: training loss {fa[0]["train"]:.4e} -> {fa[1]["train"]:.4e}; mu_1 {mu(fa[0]["smax"]):.6f} -> '
       f'{mu(fa[1]["smax"]):.6f}; (HandOutlines has no finished run)')
@@ -519,7 +519,7 @@ print(f'pMNIST, finished runs with jumps {{run: epochs}}: { {k: v for k, v in pm
       f'cap at epochs 1090 and 1100; chart 1e-3 largest mu_1 {c3_mu_max:.4f}')
 print(f'entrywise variant: (smax, s10, smed) identical at all {len(frozen)} evaluations from epoch {E["jump_epochs"][1]} '
       f'on: mu {mu(frozen[0][0]):.6f}, {mu(frozen[0][1]):.6f}, {mu(frozen[0][2]):.6f}; later jumps {late_elem}')
-print(f'rounding: largest logged mu_1 - 7: CorrelationAdam (five benchmarks) {lift_ours:.6f}; transport variants {lift_var:.6f}')
+print(f'rounding: largest logged mu_1 - 7: BALM (five benchmarks) {lift_ours:.6f}; transport variants {lift_var:.6f}')
 print(f'tolerance range keeping every cap entry of both tables (first epochs, chart entry, at-cap marks): '
       f'[{lo_all:.6f}, {hi_all:.6f}) -> {q_lo_all:.4f} to {q_hi_all:.4f}; keeping the first epochs only: '
       f'[{lo_fc:.6f}, {hi_fc:.6f}) -> down to {q_lo_fc:.4f}')

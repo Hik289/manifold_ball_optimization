@@ -1,5 +1,5 @@
 """Summary of the three further UCR series of the Limitations appendix: for every method, the finished run with the
-best validation accuracy and its test accuracy; the best baseline; and whether CorrelationAdam is ahead."""
+best validation accuracy and its test accuracy; the best baseline; and whether BALM is ahead."""
 import glob, json, os
 from paths import results_path
 METHODS = ['proj', 'sn', 'chart', 'ours_noT']

@@ -117,7 +117,7 @@ for m in ['ours_noT', 'chart']:
     if s_:
         print(f'  spikes of {m}: ' + ', '.join(f'{t} {sum(1 for x in s_ if x[0] == t)}' for t in dict.fromkeys(x[0] for x in s_))
               + f'; from {min(x[1] for x in s_):.1e} to {max(x[1] for x in s_):.1e}, up to {min(x[2] for x in s_):.3f} to {max(x[2] for x in s_):.3f}')
-print('== CorrelationAdam after each jump of its training loss: first evaluation back below 1e-6, lowest value afterwards')
+print('== BALM after each jump of its training loss: first evaluation back below 1e-6, lowest value afterwards')
 for g, t, title in PANELS:
     L = runs[(t, 'ours_noT')]['log']; ep = np.array([x['epoch'] for x in L]); tr = np.array([x['train'] for x in L])
     for i in np.where(tr[1:] / tr[:-1] > 100)[0] + 1:          # i: the evaluation at which the loss has jumped

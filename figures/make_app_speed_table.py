@@ -3,7 +3,7 @@
 Target: the best validation accuracy of the best baseline of Table 2 on that benchmark (the baseline with the highest
 test accuracy, rounded to the two printed decimals, at its selected epoch; the fixed exponential chart on all five).
 Runs: the runs of Table 2 (finished runs only, the step size with the highest best validation accuracy, as in
-make_results_tex.py). For the run of that baseline and of CorrelationAdam (data key ours_noT): the first evaluated epoch
+make_results_tex.py). For the run of that baseline and of BALM (data key ours_noT): the first evaluated epoch
 at which the validation accuracy reaches the target (raw evaluations at epoch 1 and every ten epochs, no smoothing),
 the wall-clock minutes at that evaluation (field 'time' of the log: seconds from the start of the training loop to the
 end of that evaluation, earlier evaluations included), the ratios of the two (speed-up), and the same first epochs for
@@ -21,9 +21,9 @@ OUT = os.path.join(TABLES, 'appx_speed_rows.tex')
 BENCH = [('seq', 'smnist', 'sMNIST'), ('seq', 'psmnist', 'pMNIST'), ('seq', 'psfmnist', 'pFMNIST'),
          ('seq', 'scifar', 'sCIFAR'), ('ucr', 'UWaveGestureLibraryAll', 'UWave')]
 BASELINES = ['adam', 'proj', 'sn', 'chart']
-OURS = 'ours_noT'                 # CorrelationAdam; 'ours' and 'ours_elem' are the variants with parallel transport
+OURS = 'ours_noT'                 # BALM; 'ours' and 'ours_elem' are the variants with parallel transport
 PRINT = {'adam': 'Unconstrained Adam', 'proj': 'Projected Adam', 'sn': 'Spectral normalization',
-         'chart': 'Fixed exponential chart', 'chart_cap': 'Fixed chart, capped', 'ours_noT': 'CorrelationAdam',
+         'chart': 'Fixed exponential chart', 'chart_cap': 'Fixed chart, capped', 'ours_noT': 'BALM',
          'ours': 'Parallel transport', 'ours_elem': 'Transport + entrywise moment'}
 FRAC2 = 0.99                      # second, less favourable target: 99% of the best validation accuracy of the baseline
 EPS = 1e-9                        # accuracies are multiples of 1/2000 (pixel tasks) or 1/179 (UWave): no rounding issue
@@ -147,10 +147,10 @@ for g, t, name in BENCH:
     assert row['full']['eb'] == rb['best']['epoch']
     S[name] = row
     f, p = row['full'], row['p99']
-    print(f'  {name:<8}target {100 * f["target"]:.2f}: chart epoch {f["eb"]:>4} ({f["mb"]:.1f} min), CorrelationAdam '
+    print(f'  {name:<8}target {100 * f["target"]:.2f}: chart epoch {f["eb"]:>4} ({f["mb"]:.1f} min), BALM '
           f'epoch {f["eo"]:>3} ({f["mo"]:.1f} min); speed-up {f["se"]:.1f} in epochs, {f["st"]:.1f} in time')
     print(f'  {"":<8}99% of target = {100 * p["target"]:.2f}: chart epoch {p["eb"]:>4} ({p["mb"]:.1f} min), '
-          f'CorrelationAdam epoch {p["eo"]:>3} ({p["mo"]:.1f} min); speed-up {p["se"]:.1f} in epochs, {p["st"]:.1f} in time')
+          f'BALM epoch {p["eo"]:>3} ({p["mo"]:.1f} min); speed-up {p["se"]:.1f} in epochs, {p["st"]:.1f} in time')
 
 # no other baseline reaches either target
 print('\n== do the other baselines reach the target or 99% of it? (their best validation accuracy)')
@@ -202,10 +202,10 @@ Q = {}                                    # label -> string exactly as it appear
 Q['text: unconstrained Adam with a run'] = f'neither does unconstrained Adam on {" and ".join(adam_has)}'
 Q['speed-up in epochs, sMNIST/pMNIST/pFMNIST'] = rng([F[n]['se'] for n in MNIST], sig2)
 Q['speed-up in epochs, sCIFAR and UWave'] = f'{sig2(F["sCIFAR"]["se"])} and {sig2(F["UWave"]["se"])}'
-Q['CorrelationAdam epochs, all five'] = f'after {rng([F[n]["eo"] for _, _, n in BENCH], "{}")} epochs'
+Q['BALM epochs, all five'] = f'after {rng([F[n]["eo"] for _, _, n in BENCH], "{}")} epochs'
 Q['chart epochs, all five'] = f'after {rng([F[n]["eb"] for _, _, n in BENCH], "{}")} epochs'
 ep_c = [x['epoch'] for x in R[('sCIFAR', OURS)]['log']]
-print(f'  sCIFAR: CorrelationAdam reaches the target at epoch {F["sCIFAR"]["eo"]}, its evaluation number '
+print(f'  sCIFAR: BALM reaches the target at epoch {F["sCIFAR"]["eo"]}, its evaluation number '
       f'{ep_c.index(F["sCIFAR"]["eo"]) + 1} (epochs {ep_c[:3]}...): first evaluation after epoch 1: '
       f'{ep_c.index(F["sCIFAR"]["eo"]) == 1}; validation accuracy there '
       f'{100 * first(R[("sCIFAR", OURS)], TGT["sCIFAR"])["val_acc"]:.2f} against the target {100 * TGT["sCIFAR"]:.2f}')
@@ -213,18 +213,18 @@ Q['speed-up at 99%, pMNIST and pFMNIST'] = f'{sig2(P["pMNIST"]["se"])} and {sig2
 unchanged = [n for _, _, n in BENCH if (P[n]['eb'], P[n]['eo']) == (F[n]['eb'], F[n]['eo'])]
 print(f'  benchmarks whose two first passages do not change at 99% of the target: {unchanged}')
 assert unchanged == ['sMNIST', 'sCIFAR', 'UWave'], 'the text says that no first passage changes on the other three'
-print(f'  at 99%: CorrelationAdam epochs on pMNIST and pFMNIST {P["pMNIST"]["eo"]} and {P["pFMNIST"]["eo"]} '
+print(f'  at 99%: BALM epochs on pMNIST and pFMNIST {P["pMNIST"]["eo"]} and {P["pFMNIST"]["eo"]} '
       f'(full target {F["pMNIST"]["eo"]} and {F["pFMNIST"]["eo"]})')
 print(f'  speed-ups in epochs over all five: {rng([F[n]["se"] for _, _, n in BENCH], "{:.1f}")}; '
       f'at 99%: {rng([P[n]["se"] for _, _, n in BENCH], "{:.1f}")}; at 99% on the MNIST benchmarks: '
       f'{rng([P[n]["se"] for n in MNIST], "{:.1f}")}')
-print(f'  main text (Section 5): CorrelationAdam after {rng([F[n]["eo"] for _, _, n in BENCH], "{}")} epochs, '
+print(f'  main text (Section 5): BALM after {rng([F[n]["eo"] for _, _, n in BENCH], "{}")} epochs, '
       f'the baseline after {rng([F[n]["eb"] for _, _, n in BENCH], "{}")} epochs')
-print('  epochs in the order of Table 2: CorrelationAdam ' + ', '.join(str(F[n]['eo']) for _, _, n in BENCH) +
+print('  epochs in the order of Table 2: BALM ' + ', '.join(str(F[n]['eo']) for _, _, n in BENCH) +
       '; chart ' + ', '.join(str(F[n]['eb']) for _, _, n in BENCH))
 
-# after the first passage: is CorrelationAdam still at or above the target at the later evaluations?
-print('\n== CorrelationAdam after its first passage (evaluations after the first-passage evaluation)')
+# after the first passage: is BALM still at or above the target at the later evaluations?
+print('\n== BALM after its first passage (evaluations after the first-passage evaluation)')
 for g, t, name in BENCH:
     L = R[(name, OURS)]['log']; e0 = F[name]['eo']
     later = [x for x in L if x['epoch'] > e0]
@@ -285,7 +285,7 @@ for g, t, name in BENCH:
           ', '.join(f'{v:.1f}' for v in ts.values()) + f' min; longest / shortest {spread[name]:.2f}')
 Q['spread of the three chart runs'] = f'took {rng(list(spread.values()), sig2)} times as long as the shortest'
 v1, v2 = TOT[('pMNIST', 'ours', 1e-2)], TOT[('pMNIST', 'ours_elem', 1e-2)]
-print(f'  pMNIST variants of CorrelationAdam at 1e-2 that differ only in the second moment: parallel transport {v1:.1f} min, '
+print(f'  pMNIST variants of BALM at 1e-2 that differ only in the second moment: parallel transport {v1:.1f} min, '
       f'transport + entrywise moment {v2:.1f} min, ratio {max(v1, v2) / min(v1, v2):.3f}')
 for name in ['sMNIST', 'pMNIST', 'pFMNIST']:
     print(f'  {name:<8}fixed chart vs capped chart at 1e-2 (the cap acts; capped run adds an SVD per step): '
@@ -298,14 +298,14 @@ for nm, r in [('fixed chart', load(os.path.join(RAW, 'ucr', 'UWaveGestureLibrary
           f'(median {np.median(d):.2f})')
 
 # ---------------------------------------------------------------- the timing sentence of the results appendix
-print('\n== the appendix text: "a run of 2000 epochs of CorrelationAdam took 0.97 to 1.2 times as long as the '
+print('\n== the appendix text: "a run of 2000 epochs of BALM took 0.97 to 1.2 times as long as the '
       'reported run of the fixed chart"')
 rat = {n: total_min(R[(n, OURS)]) / total_min(R[(n, 'chart')]) for _, _, n in BENCH}
-print('  CorrelationAdam / reported chart run: ' + ', '.join(f'{n} {v:.2f}' for n, v in rat.items()) +
+print('  BALM / reported chart run: ' + ', '.join(f'{n} {v:.2f}' for n, v in rat.items()) +
       f'  -> range {rng(list(rat.values()), sig2)}')
-Q['CorrelationAdam / reported chart run'] = f'took {rng(list(rat.values()), sig2)} times as long as the reported run'
+Q['BALM / reported chart run'] = f'took {rng(list(rat.values()), sig2)} times as long as the reported run'
 allr = {(n, lr): total_min(R[(n, OURS)]) / TOT[(n, 'chart', lr)] for _, _, n in BENCH for lr in [1e-3, 3e-3, 1e-2]}
-print(f'  CorrelationAdam / each of the 15 chart runs: range {rng(list(allr.values()), "{:.2f}")} '
+print(f'  BALM / each of the 15 chart runs: range {rng(list(allr.values()), "{:.2f}")} '
       f'(lowest {min(allr, key=allr.get)}, highest {max(allr, key=allr.get)})')
 print(f'  main text (Section 5) "after 10 to 160 epochs, where that baseline needs 40 to 1760": right: '
       f'{rng([F[n]["eo"] for _, _, n in BENCH], "{}") == "10 to 160" and rng([F[n]["eb"] for _, _, n in BENCH], "{}") == "40 to 1760"}')

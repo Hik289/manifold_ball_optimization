@@ -270,8 +270,8 @@ for k in common:
         f'largest test |d| {res[k]["maxt"]:.2f}')
 
 # ---- margins of Table 2 (rule of make_results_tex.py: per method the finished run with the highest best validation
-# accuracy, test accuracy at its best validation epoch rounded to two decimals; margin = CorrelationAdam - best baseline)
-out('\nmargins of Table 2 (CorrelationAdam minus the best baseline, test accuracy in points):')
+# accuracy, test accuracy at its best validation epoch rounded to two decimals; margin = BALM - best baseline)
+out('\nmargins of Table 2 (BALM minus the best baseline, test accuracy in points):')
 margins, tab2 = {}, {}
 for g, t, label in BENCH:
     acc = {}
@@ -350,7 +350,7 @@ out(f'   at the {len(E)} shared evaluations from epoch 10: validation |d| median
 out(f'   UWave margin of Table 2: {margins["UWave"]:.2f}')
 
 # =====================================================================================================================
-# table rows: method groups alternate otherbg / zebrabg, CorrelationAdam is shaded oursbg; the method name sits on the
+# table rows: method groups alternate otherbg / zebrabg, BALM is shaded oursbg; the method name sits on the
 # last row of its group and spans upwards, so the row colors do not cover it
 rows, shade = [], 0
 for m in ORDER:

@@ -33,11 +33,11 @@ T2_COLS = os.path.join(TABLES, 'results_table_cols.tex')
 
 BENCH = [('seq', 'smnist', 'sMNIST'), ('seq', 'psmnist', 'pMNIST'), ('seq', 'psfmnist', 'pFMNIST'),
          ('seq', 'scifar', 'sCIFAR'), ('ucr', 'UWaveGestureLibraryAll', 'UWave')]
-OURS = 'ours_noT'                                    # data key of CorrelationAdam
+OURS = 'ours_noT'                                    # data key of BALM
 BASE = ['adam', 'proj', 'sn', 'chart']               # the baselines of Table 2
 METHODS = BASE + [OURS]
 NAME = {'adam': 'Unconstrained Adam', 'proj': 'Projected Adam', 'sn': 'Spectral normalization',
-        'chart': 'Fixed exponential chart', OURS: 'CorrelationAdam'}
+        'chart': 'Fixed exponential chart', OURS: 'BALM'}
 T2_NAME = {'adam': 'Unconstrained Adam', 'proj': 'Projected Adam', 'sn': 'Spectral normalization',
            'chart': 'Fixed exponential chart', OURS: '\\our{} (ours)'}         # row labels of Table 2
 LETTER = {'adam': 'A', 'proj': 'P', 'sn': 'S', 'chart': 'C'}
@@ -149,7 +149,7 @@ for g, t, lab in BENCH:
 
 
 def margin(lab, rule):
-    """CorrelationAdam against the most accurate baseline under the same rule, from the rounded values."""
+    """BALM against the most accurate baseline under the same rule, from the rounded values."""
     o = REP[(lab, OURS)]['val'][rule]
     cand = {m: REP[(lab, m)]['val'][rule] for m in BASE if REP[(lab, m)] is not None}
     b = max(cand.values()); who = [m for m, v in cand.items() if v == b]
@@ -235,7 +235,7 @@ for lab, s in sel.items():
     if not s['test_ok']:
         b = s['best_test']; o = REP[(lab, OURS)]['val']['a']
         print(f'  {lab}: the run with {lr_txt(b["lr"])} has {f2(b["val"]["a"])} against '
-              f'{f2(REP[(lab, "chart")]["val"]["a"])} of the selected run; CorrelationAdam {f2(o)}, '
+              f'{f2(REP[(lab, "chart")]["val"]["a"])} of the selected run; BALM {f2(o)}, '
               f'{f2(o - b["val"]["a"])} points above it')
 print(f'selected chart run is also the most accurate of its three at epoch 2000 on '
       f'{sum(s["end_ok"] for s in sel.values())} of {len(sel)} benchmarks')
@@ -267,7 +267,7 @@ for _, _, lab in BENCH:
                                     f'{f2(M[(lab, k)]["base"])}: +{f2(M[(lab, k)]["diff"])}, {M[(lab, k)]["red"]}%'
                                     for k in RULES))
 cmp4 = [(lab, k) for _, _, lab in BENCH for k in RULES]
-print(f'\nCorrelationAdam most accurate in {sum(M[c]["diff"] > 0 for c in cmp4)} of {len(cmp4)} comparisons '
+print(f'\nBALM most accurate in {sum(M[c]["diff"] > 0 for c in cmp4)} of {len(cmp4)} comparisons '
       f'(5 benchmarks x 4 rules)')
 lo = min(cmp4, key=lambda c: M[c]['diff']); hi = max(cmp4, key=lambda c: M[c]['diff'])
 print(f'smallest margin {f2(M[lo]["diff"])} points ({lo[0]}, rule {lo[1]}); largest {f2(M[hi]["diff"])} points '
@@ -287,7 +287,7 @@ for k in RULES:
         s = f2(M[(lab, k)]['diff']); u = f2(r2(o - b))
         out.append(s if s == u else f'{s} (unrounded {u})')
     print(f'  ({k}) ' + ', '.join(out))
-print('CorrelationAdam: change of its test accuracy against rule (a), points:')
+print('BALM: change of its test accuracy against rule (a), points:')
 for _, _, lab in BENCH:
     o = REP[(lab, OURS)]
     print(f'  {lab:8s} ' + ', '.join(f'({k}) {f2(o["val"][k] - o["val"]["a"])}' for k in ['b', 'c', 'd']) +
@@ -297,13 +297,13 @@ print('margin under (b) against (a): ' + ', '.join(f'{lab} {f2(M[(lab, "a")]["di
 end = [(lab, k) for _, _, lab in BENCH for k in ['c', 'd'] if lab in ('pMNIST', 'pFMNIST')]
 print('rules (c), (d) on pMNIST and pFMNIST: margins ' + ', '.join(f'{lab} ({k}) {f2(M[(lab, k)]["diff"])}'
                                                                   for lab, k in end) +
-      f'; range {f2(min(M[c]["diff"] for c in end))} to {f2(max(M[c]["diff"] for c in end))}; CorrelationAdam below '
+      f'; range {f2(min(M[c]["diff"] for c in end))} to {f2(max(M[c]["diff"] for c in end))}; BALM below '
       f'its rule-(a) accuracy by {f2(min(REP[(lab, OURS)]["val"]["a"] - REP[(lab, OURS)]["val"][k] for lab, k in end))}'
       f' to {f2(max(REP[(lab, OURS)]["val"]["a"] - REP[(lab, OURS)]["val"][k] for lab, k in end))} points')
 
 # the step size of the fixed chart chosen by each rule's own test accuracy: the choice most favorable to the baselines
 print('\nmost favorable step-size choice for the baselines: under each rule, the most accurate of ALL finished runs of '
-      'the baselines (every step size of the chart), against CorrelationAdam:')
+      'the baselines (every step size of the chart), against BALM:')
 chg = []
 for _, t, lab in BENCH:
     for k in RULES:
@@ -315,12 +315,12 @@ for _, t, lab in BENCH:
             chg.append((lab, k, b, m, lr, o))
             wb = M[(lab, k)]['who']
             print(f'  {lab} rule ({k}): {NAME[m]} with {lr_txt(lr)} {f2(b)} instead of {NAME[wb]} with '
-                  f'{lr_txt(REP[(lab, wb)]["lr"])} {f2(M[(lab, k)]["base"])}; CorrelationAdam {f2(o)}, margin '
+                  f'{lr_txt(REP[(lab, wb)]["lr"])} {f2(M[(lab, k)]["base"])}; BALM {f2(o)}, margin '
                   f'{f2(M[(lab, k)]["diff"])} -> {f2(o - b)}')
 allm = [REP[(lab, OURS)]['val'][k] - max(d['val'][k] for m in BASE for d in finished(t, m))
         for _, t, lab in BENCH for k in RULES]
 print(f'  makes the best baseline more accurate in {len(chg)} of {len(cmp4)} comparisons (the best baseline method '
-      f'changes in {sum(m != M[(lab, k)]["who"] for lab, k, b, m, lr, o in chg)}); CorrelationAdam still ahead in all '
+      f'changes in {sum(m != M[(lab, k)]["who"] for lab, k, b, m, lr, o in chg)}); BALM still ahead in all '
       f'{len(cmp4)}, smallest margin {f2(min(allm))} points')
 
 # ---------------------------------------------------------------- ties of the best validation accuracy
@@ -353,14 +353,14 @@ for lab, m in [('UWave', 'chart'), ('UWave', OURS)]:
 print('with the latest tie (e): ' + ', '.join(f'{lab} ours {f2(M[(lab, "e")]["ours"])} vs '
                                              f'{LETTER[M[(lab, "e")]["who"]]} {f2(M[(lab, "e")]["base"])} '
                                              f'(+{f2(M[(lab, "e")]["diff"])})' for _, _, lab in BENCH))
-print(f'  CorrelationAdam most accurate on {sum(M[(lab, "e")]["diff"] > 0 for _, _, lab in BENCH)} of 5; margins '
+print(f'  BALM most accurate on {sum(M[(lab, "e")]["diff"] > 0 for _, _, lab in BENCH)} of 5; margins '
       f'{f2(min(M[(lab, "e")]["diff"] for _, _, lab in BENCH))} to {f2(max(M[(lab, "e")]["diff"] for _, _, lab in BENCH))}')
 worst = {}
 for _, _, lab in BENCH:
     o = min(map(r2, REP[(lab, OURS)]['tie_tests']))
     b = max((max(map(r2, REP[(lab, m)]['tie_tests'])), m) for m in BASE if REP[(lab, m)])
     worst[lab] = (o, b[0], b[1])
-print('least favorable pairing of tied epochs (lowest of CorrelationAdam, highest of each baseline): ' +
+print('least favorable pairing of tied epochs (lowest of BALM, highest of each baseline): ' +
       ', '.join(f'{lab} {f2(o)} vs {LETTER[m]} {f2(b)} (+{f2(o - b)})' for lab, (o, b, m) in worst.items()))
 lab_min = min(worst, key=lambda l: worst[l][0] - worst[l][1])
 print(f'  smallest margin {f2(worst[lab_min][0] - worst[lab_min][1])} ({lab_min}); on UWave '

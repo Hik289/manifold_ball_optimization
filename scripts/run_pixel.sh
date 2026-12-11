@@ -14,11 +14,11 @@ job() {  # task method lr
   echo "$out PYTHONPATH=src $PYTHON experiments/run_smnist.py --task $1 --method $2 --lr $3 --epochs 2000 --eval_every 10 --out $out" >> "$JOBFILE"
 }
 for t in smnist psmnist psfmnist scifar; do
-  job "$t" ours_noT 1e-2                       # CorrelationAdam
+  job "$t" ours_noT 1e-2                       # BALM
   for m in proj sn chart adam; do job "$t" "$m" 1e-3; done
   job "$t" chart 3e-3; job "$t" chart 1e-2     # the fixed chart at three step sizes
 done
 job psmnist ours 1e-2                          # ablations: parallel transport, entrywise second moment
 job psmnist ours_elem 1e-2
-for t in smnist psmnist psfmnist; do job "$t" chart_cap 1e-2; done   # control: chart with the cap of CorrelationAdam
+for t in smnist psmnist psfmnist; do job "$t" chart_cap 1e-2; done   # control: chart with the cap of BALM
 GPUS=${GPUS:-0} $PYTHON experiments/jobqueue.py "$JOBFILE" "${JOBS_PER_GPU:-2}"

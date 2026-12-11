@@ -1,460 +1,403 @@
-"""Figure 1: one CorrelationAdam iteration on a contractive weight (vector PDF, text typeset by LaTeX).
+"""Figure 1 (overview of BALM): writes figures/out/fig_method.tex (TikZ) and compiles it to
+figures/out/fig_method.pdf. Needs pdflatex with TikZ and the helvet package (any TeX Live or MacTeX).
 
-Top row: the update of Algorithm 1 on the current iterate (square-root factors, chart gradient, moments in
-the Moebius frame, geodesic step at the origin, Moebius addition). Bottom row: why the matrix-ball geometry
-is used (contractions are whitened cross-correlations, memory coordinates), the Moebius frame that carries
-the first moment, and the guarantees of one step. The disks are drawn exactly: the 2 x 2 matrices
-a I + b J (J the rotation by 90 degrees) form a totally geodesic Poincare disk in the ball, on which Moebius
-addition is (a + z) / (1 + conj(a) z) and the Moebius frame is a positive scaling. Rings are at equally spaced
-geodesic distances, geodesics are arcs orthogonal to the boundary, and the purple ring is the sphere of
-radius eta_t ||u_t||_F about the origin (step 3) and about W_t (step 4).
-Coordinates are in points of the printed figure (6.75 in wide). Text is typeset by LaTeX (TeX and dvipng needed).
-Run:  python figures/fig_method.py  (writes figures/out/fig_method.pdf and .png)
+Top row: one iteration (state, chart gradient, moments in the Moebius frame, geodesic step at the origin,
+Moebius addition). Bottom row: (a) memory coordinates, (b) Moebius frame vs. parallel transport around a
+geodesic triangle, (c) a geodesic step against a Euclidean step of the same length.
+The disks are the exact two-dimensional slice {aI + bJ} of the matrix ball, a Poincare disk with metric
+2|dw|^2/(1-|w|^2)^2 (curvature -2); geodesics are circular arcs orthogonal to the boundary, Moebius addition is
+(a + z)/(1 + conj(a) z), and the rings are at equal geodesic distances from the center.
+
+    python figures/fig_method.py                  # writes figures/out/fig_method.pdf
+    python figures/fig_method.py --no-compile     # writes only the TikZ source
 """
-import numpy as np
-import matplotlib as mpl
-mpl.use('Agg')
-import matplotlib.pyplot as plt
-from matplotlib.patches import FancyBboxPatch, Rectangle, Circle, FancyArrowPatch
-from matplotlib.colors import to_rgb
-import matplotlib.patheffects as pe
-from paths import output_path
+import cmath, math, os, random, subprocess, sys
 
-mpl.rcParams.update({
-    'text.usetex': True,
-    'text.latex.preamble': (r'\usepackage[T1]{fontenc}\usepackage{amsmath}\usepackage{newtxtext}'
-                            r'\usepackage{newtxmath}\usepackage[scaled=0.92]{helvet}'
-                            r'\renewcommand{\familydefault}{\sfdefault}'
-                            r'\DeclareMathOperator{\Exp}{Exp}\DeclareMathOperator{\artanh}{artanh}'
-                            r'\DeclareMathOperator{\grad}{grad}'
-                            r'\thickmuskip=4mu plus 2mu\medmuskip=3mu plus 1mu\thinmuskip=2.5mu'),
-    'font.family': 'sans-serif', 'pdf.fonttype': 42,
-})
-W, H = 486.0, 212.0          # points (6.75 in x 2.94 in), the size of the previous figure
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = []
+def e(s): OUT.append(s)
+def f(x): return f'{x:.2f}'
 
-C = {   # edge, title, panel fill, cell colors light -> dark
-    'blue':   dict(edge='#3d72c8', title='#1f4a93', fill='#f4f8fe', l='#d3e3f8', d='#3f7fd6'),
-    'orange': dict(edge='#e0893a', title='#a4560f', fill='#fff8ef', l='#fde3c5', d='#ec9140'),
-    'green':  dict(edge='#3a9c6b', title='#1d6b44', fill='#f2faf6', l='#cdebd9', d='#3aa56f'),
-    'purple': dict(edge='#8a62c8', title='#583592', fill='#f8f4fd', l='#e5daf7', d='#9470d4'),
-    'gray':   dict(edge='#a0a9b3', title='#3c4651', fill='#f6f7f9', l='#e3e7eb', d='#8a949e'),
+# ---------------------------------------------------------------- colors (fill tile dark, tile light, stroke, bg)
+COL = {
+    'blue':   ('3E74B8', 'B3CDEC', '2C5C99', 'EEF3FA'),
+    'orange': ('E58B3A', 'F7D2AE', 'B8651C', 'FDF3E8'),
+    'green':  ('3D9A64', 'BCE2C8', '2A7A4C', 'ECF6EF'),
+    'purple': ('8562BD', 'D6C8EE', '64479A', 'F3EFFA'),
+    'gray':   ('8A8F98', 'D9DCE1', '5E636B', 'F5F6F8'),
 }
-INK, SUB = '#1c2128', '#5f6873'
-BALL_EDGE = '#2a5bb0'
-FLOW = '#3d72c8'             # computation arrows
-TRANSPORT = '#8f99a4'
 
-fig = plt.figure(figsize=(W / 72, H / 72))
-ax = fig.add_axes([0, 0, 1, 1])
-ax.set_xlim(0, W); ax.set_ylim(0, H); ax.set_aspect('equal'); ax.axis('off')
-R = fig.canvas.get_renderer()
-
-
-def mix(c0, c1, t):
-    a, b = np.array(to_rgb(c0)), np.array(to_rgb(c1))
-    return tuple(a + (b - a) * t)
-
-
-def rbox(x, y, w, h, edge, fill, lw=0.7, r=3.5, ls='-', z=1):
-    p = FancyBboxPatch((x, y), w, h, boxstyle=f'round,pad=0,rounding_size={r}', facecolor=fill,
-                       edgecolor=edge, lw=lw, ls=ls, zorder=z)
-    ax.add_patch(p)
-    return p
-
-
-def txt(x, y, s, size=6.2, color=INK, ha='center', va='center', z=6, **kw):
-    return ax.text(x, y, s, fontsize=size, color=color, ha=ha, va=va, zorder=z, **kw)
-
-
-def width_pt(t):
-    return t.get_window_extent(renderer=R).width * 72 / fig.dpi
-
-
-def fit_size(strings, maxw, start):
-    """Largest font size <= start at which every string is at most maxw points wide (measured at the size
-    itself, since LaTeX scales sub- and superscripts nonlinearly at small sizes)."""
-    size = start
-    for _ in range(8):
-        widest = 0.0
-        for s_ in strings:
-            t = txt(-900, -900, s_, size=size)
-            widest = max(widest, width_pt(t)); t.remove()
-        if widest <= maxw:
-            return size
-        size *= 0.995 * maxw / widest
-    return size
-
-
-def arrow(p, q, col=FLOW, lw=1.0, ms=6.0, z=7, conn='arc3,rad=0', ls='-', style='-|>'):
-    a = FancyArrowPatch(p, q, arrowstyle=style, mutation_scale=ms, color=col, lw=lw, zorder=z,
-                        connectionstyle=conn, shrinkA=0, shrinkB=0, linestyle=ls, joinstyle='miter',
-                        capstyle='butt')
-    ax.add_patch(a)
-    return a
-
-
-def badge(x, y, s, col):
-    ax.add_patch(Circle((x, y), 4.3, facecolor=C[col]['edge'], edgecolor='none', zorder=5))
-    txt(x, y - 0.1, r'\textbf{%s}' % s, size=5.9, color='white')
-
-
-def panel(x, y, w, h, col, title, num=None, second=None):
-    """Rounded panel with a bold colored title, an optional step number and a gray second line."""
-    c = C[col]
-    rbox(x, y, w, h, c['edge'], c['fill'], lw=0.75, r=4.0)
-    tx = x + 5.0
-    if num is not None:
-        badge(x + 9.3, y + h - 8.4, num, col)
-        tx = x + 16.4
-    txt(tx, y + h - 8.4, r'\textbf{%s}' % title, size=7.3, color=c['title'], ha='left')
-    if second:
-        txt(x + 5.0, y + h - 17.2, second, size=fit_size([second], w - 10, 5.7), color=SUB, ha='left')
-
-
-def tile(x, y, w, h, rows, cols, col, label=None, dims=None, kind='rand', seed=0, lsize=6.3, ldy=4.3):
-    """Matrix tile: shaded cells (a random matrix, a positive definite one, or a scalar) in a rounded frame."""
-    rng = np.random.default_rng(seed)
-    if kind == 'spd':                                     # I - (small symmetric part): strong diagonal
-        v = rng.uniform(0.0, 0.32, (rows, cols)); v = (v + v.T) / 2; np.fill_diagonal(v, 0.92)
-    elif kind == 'scalar':
-        v = np.full((rows, cols), 0.75)
-    else:
-        v = rng.uniform(0.08, 0.92, (rows, cols))
-    clip = FancyBboxPatch((x, y), w, h, boxstyle='round,pad=0,rounding_size=1.1', transform=ax.transData)
-    dx, dy = w / cols, h / rows
+def tile(x, y, rows, cols, cell, scheme, seed, density=0.42):
+    """Matrix icon with bottom-left corner (x, y); returns its width and height."""
+    dark, light, stroke, _ = COL[scheme]
+    rng = random.Random(seed)
+    w, h = cols * cell, rows * cell
     for i in range(rows):
         for j in range(cols):
-            r = Rectangle((x + j * dx, y + h - (i + 1) * dy), dx, dy, facecolor=mix(C[col]['l'], C[col]['d'], v[i, j]),
-                          edgecolor='white', lw=0.32, zorder=3)
-            ax.add_patch(r); r.set_clip_path(clip)
-    ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle='round,pad=0,rounding_size=1.1', fill=False,
-                                edgecolor=C[col]['edge'], lw=0.55, zorder=4))
-    if label:
-        txt(x + w / 2, y + h + ldy, label, size=lsize)
-    if dims:
-        txt(x + w / 2, y - 3.9, dims, size=5.4, color=SUB)
+            c = dark if rng.random() < density else light
+            e(rf'\fill[fill=c{c}] ({f(x + j * cell)},{f(y + h - (i + 1) * cell)}) rectangle ++({f(cell)},{f(cell)});')
+    for j in range(1, cols):
+        e(rf'\draw[white, line width=0.35pt] ({f(x + j * cell)},{f(y)}) -- ++(0,{f(h)});')
+    for i in range(1, rows):
+        e(rf'\draw[white, line width=0.35pt] ({f(x)},{f(y + i * cell)}) -- ++({f(w)},0);')
+    e(rf'\draw[c{stroke}, line width=0.45pt] ({f(x)},{f(y)}) rectangle ++({f(w)},{f(h)});')
+    return w, h
 
+def panel(x, y, w, h, scheme, title, sub=None, badge=None):
+    _, _, stroke, bg = COL[scheme]
+    e(rf'\draw[panel, draw=c{stroke}, fill=c{bg}] ({f(x)},{f(y)}) rectangle ++({f(w)},{f(h)});')
+    tx = x + 5
+    if badge is not None:
+        e(rf'\node[badge, fill=c{stroke}] at ({f(x + 9)},{f(y + h - 8.2)}) {{{badge}}};')
+        tx = x + 15.5
+    e(rf'\node[ttl, text=c{stroke}] (T) at ({f(tx)},{f(y + h - 8.2)}) {{{title}}};')
+    if sub:
+        e(rf'\node[sub, anchor=base west] at ([xshift=2.2pt]T.base east) {{{sub}}};')
 
-def card(x, y, w, h, col, rows, size=6.1, gap=None):
-    """White formula card with a thin border in the panel color."""
-    size = fit_size(rows, w - 9, size)
-    rbox(x, y, w, h, mix(C[col]['edge'], '#ffffff', 0.35), '#ffffff', lw=0.5, r=2.6, z=2)
-    n = len(rows)
-    gap = gap or h / (n + 0.35)
-    top = y + h / 2 + gap * (n - 1) / 2
-    for k, s in enumerate(rows):
-        txt(x + w / 2, top - k * gap, s, size=size)
+def fbox(x, y, w, h, scheme):
+    _, _, stroke, _ = COL[scheme]
+    e(rf'\draw[fbox, draw=c{stroke}!55] ({f(x)},{f(y)}) rectangle ++({f(w)},{f(h)});')
 
+def text(x, y, s, style='lab', anchor='center', extra=''):
+    e(rf'\node[{style}, anchor={anchor}{extra}] at ({f(x)},{f(y)}) {{{s}}};')
 
-# ------------------------------------------------------------------ the disk (scalar picture of the ball)
-def mob(a, z):                       # Moebius addition of the disk, a (+) z
-    return (a + z) / (1 + np.conj(a) * z)
+# ---------------------------------------------------------------- Poincare-disk helpers (unit disk coordinates)
+def mobius_add(a, z):
+    return (a + z) / (1 + a.conjugate() * z)
 
+def geodesic_points(p, q, n=60):
+    """Points of the geodesic from p to q: the image of the segment [0, phi_p(q)] under z -> p (+) z."""
+    zq = (q - p) / (1 - p.conjugate() * q)
+    return [mobius_add(p, zq * k / n) for k in range(n + 1)]
 
-def disk(cx, cy, r, center=0j, rings=(0.36, 0.72, 1.08, 1.44, 1.80), z=3, hi=None):
-    """Disk shaded toward the boundary, with rings at equal geodesic distance from `center`; the ring at
-    distance `hi` is drawn solid in the step color."""
-    for k in range(48, 0, -1):                            # radial shading, darker near the wall
-        t = (k / 48) ** 3
-        ax.add_patch(Circle((cx, cy), r * k / 48, facecolor=mix('#ffffff', '#d6e4f7', t), edgecolor='none',
-                            zorder=z))
-    a = center
-    for d in rings:                                       # circle of radius s = tanh(d) about the origin, moved by a (+) .
-        s = np.tanh(d)
-        cen = a * (1 - s ** 2) / (1 - abs(a) ** 2 * s ** 2)
-        rad = s * (1 - abs(a) ** 2) / (1 - abs(a) ** 2 * s ** 2)
-        if hi is not None and abs(d - hi) < 1e-9:
-            ax.add_patch(Circle((cx + r * cen.real, cy + r * cen.imag), r * rad, fill=False,
-                                edgecolor=mix(C['purple']['edge'], '#ffffff', 0.25), lw=0.6, zorder=z + 0.6))
-        else:
-            ax.add_patch(Circle((cx + r * cen.real, cy + r * cen.imag), r * rad, fill=False, edgecolor='#93b3e2',
-                                lw=0.45, ls=(0, (2.2, 1.6)), zorder=z + 0.5))
-    ax.add_patch(Circle((cx, cy), r, fill=False, edgecolor=BALL_EDGE, lw=1.0, zorder=z + 1))
+def ring_radii(d0=0.55, k=7):
+    # metric 2|dw|^2/(1-|w|^2)^2: d(0, r) = sqrt(2) artanh r
+    return [math.tanh(i * d0 / math.sqrt(2)) for i in range(1, k + 1)]
 
+def disk(cx, cy, R, scheme='purple', rings=True, fill=True):
+    _, light, stroke, bg = COL[scheme]
+    if fill:
+        e(rf'\shade[inner color=white, outer color=c{light}!70] ({f(cx)},{f(cy)}) circle ({f(R)});')
+    if rings:
+        for r in ring_radii():
+            e(rf'\draw[c{stroke}!32, line width=0.3pt, dash pattern=on 0.9pt off 0.9pt] ({f(cx)},{f(cy)}) circle ({f(R * r)});')
+    e(rf'\draw[c{stroke}, line width=0.9pt] ({f(cx)},{f(cy)}) circle ({f(R)});')
 
-def to_xy(cx, cy, r, w):
-    return cx + r * w.real, cy + r * w.imag
+def path_pts(pts, cx, cy, R):
+    return ' -- '.join(f'({f(cx + R * p.real)},{f(cy + R * p.imag)})' for p in pts)
 
+def dot(x, y, color='black', r=1.15):
+    e(rf'\fill[{color}] ({f(x)},{f(y)}) circle ({f(r)});')
 
-def geodesic(cx, cy, r, a, b, n=60):
-    """Points of the geodesic from a to b in the disk (image of a straight segment at the origin)."""
-    zt = (b - a) / (1 - np.conj(a) * b)
-    pts = np.array([mob(a, s * zt) for s in np.linspace(0, 1, n)])
-    return cx + r * pts.real, cy + r * pts.imag
+# ================================================================ canvas
+WIDTH, HEIGHT = 487.8, 214.0   # 6.75 in: the figure is placed at scale one
+e(r'\begin{tikzpicture}[x=1pt, y=1pt]')
+e(rf'\useasboundingbox (0,0) rectangle ({f(WIDTH)},{f(HEIGHT)});')
 
+# ---------------------------------------------------------------- top row: one iteration
+TY, TH = 112.0, 101.0          # bottom and height of the top-row panels
+PW = [74.0, 109.0, 115.0, 80.0, 80.0]
+GAP = (WIDTH - 2.0 - sum(PW)) / 4
+PX = [1.0]
+for w in PW[:-1]:
+    PX.append(PX[-1] + w + GAP)
+CELL = 3.3
+ROWS = 7
+TILE_Y = TY + 45.0             # bottom of the 7-row tiles
+TILE_H = ROWS * CELL
+LAB_Y = TILE_Y + TILE_H + 6.2  # labels above the tiles
+DIM_Y = TILE_Y - 4.4           # shapes below the tiles
+MID_Y = TILE_Y + TILE_H / 2
+FB_Y, FB_H = TY + 5.0, 29.0    # formula boxes
+F1_Y, F2_Y = FB_Y + 20.0, FB_Y + 8.6
 
-def dot(p, col=INK, r=1.3, z=9):
-    ax.add_patch(Circle(p, r, facecolor=col, edgecolor='white', lw=0.35, zorder=z))
+# P0: the state
+x0, w0 = PX[0], PW[0]
+panel(x0, TY, w0, TH, 'blue', 'Contractive weight')
+tx = x0 + 10.0
+tw, th = tile(tx, TILE_Y, ROWS, 5, CELL, 'blue', 3)
+text(tx + tw / 2, LAB_Y, r'$W_t$')
+text(tx + tw / 2, DIM_Y, r'$m\times n$', 'dim')
+sx = tx + tw + 9.0
+for i, sv in enumerate([0.96, 0.85, 0.68, 0.49, 0.28]):
+    e(rf'\fill[c{COL["blue"][0]}] ({f(sx + i * 5.6)},{f(TILE_Y)}) rectangle ++(3.9,{f(sv * th)});')
+e(rf'\draw[c{COL["purple"][2]}, line width=0.55pt, dash pattern=on 1.6pt off 1.0pt] ({f(sx - 1.6)},{f(TILE_Y + th)}) -- ++(29.0,0);')
+e(rf'\draw[black!45, line width=0.4pt] ({f(sx - 1.6)},{f(TILE_Y)}) -- ++(29.0,0);')
+text(sx + 12.6, LAB_Y, r'$\sigma_i(W_t)<1$')
+fbox(x0 + 4, FB_Y, w0 - 8, FB_H, 'blue')
+text(x0 + w0 / 2, F1_Y, r'$P_t=I-W_tW_t^{\top}$', 'fm')
+text(x0 + w0 / 2, F2_Y, r'$Q_t=I-W_t^{\top}W_t$', 'fm')
 
+# P1: chart gradient
+x1, w1 = PX[1], PW[1]
+panel(x1, TY, w1, TH, 'orange', 'Chart gradient', badge=1)
+spec1 = [(7, 7, 'green', 11, r'$P_t^{1/2}$', r'$m\times m$', r'$\times$'),
+         (7, 5, 'orange', 12, r'$G_t$', r'$m\times n$', r'$\times$'),
+         (5, 5, 'green', 13, r'$Q_t^{1/2}$', r'$n\times n$', r'$=$'),
+         (7, 5, 'orange', 14, r'$\xi_t$', r'$m\times n$', None)]
+OPW = 8.4
+total = sum(c * CELL for _, c, *_ in spec1) + OPW * 3
+xx = x1 + (w1 - total) / 2
+for (rows, cols, scheme, seed, lab, dims, op) in spec1:
+    tw, th = tile(xx, TILE_Y + (ROWS - rows) * CELL / 2, rows, cols, CELL, scheme, seed)
+    text(xx + tw / 2, LAB_Y, lab)
+    text(xx + tw / 2, DIM_Y, dims, 'dim')
+    xx += tw
+    if op:
+        text(xx + OPW / 2, MID_Y, op, 'op')
+        xx += OPW
+fbox(x1 + 4, FB_Y, w1 - 8, FB_H, 'orange')
+text(x1 + w1 / 2, F1_Y, r'$G_t=\nabla_W\ell(W_t;\zeta_t)$', 'fm')
+text(x1 + w1 / 2, F2_Y, r'$\xi_t=P_t^{1/2}\,G_t\,Q_t^{1/2}$', 'fm')
 
-def curve_arrow(xs, ys, col, lw=1.1, ms=5.5, z=8):
-    ax.plot(xs[:-3], ys[:-3], color=col, lw=lw, zorder=z, solid_capstyle='round')
-    arrow((xs[-4], ys[-4]), (xs[-1], ys[-1]), col=col, lw=lw, ms=ms, z=z)
+# P2: moments in the Moebius frame
+x2, w2 = PX[2], PW[2]
+panel(x2, TY, w2, TH, 'blue', 'Moments in the M\\"obius frame', badge=2)
+parts = [('coef', r'$\beta_1$', 8.0), ('tile', ('blue', 21, r'$m_{t-1}$'), 5 * CELL), ('op', r'$+$', 9.5),
+         ('coef', r'$(1{-}\beta_1)$', 19.0), ('tile', ('orange', 14, r'$\xi_t$'), 5 * CELL), ('op', r'$=$', 9.5),
+         ('tile', ('blue', 23, r'$m_t$'), 5 * CELL), ('sp', None, 7.0), ('v', None, 6.0)]
+total = sum(w for *_, w in parts)
+xx = x2 + (w2 - total) / 2
+for kind, val, w in parts:
+    if kind == 'coef':
+        text(xx + w / 2, MID_Y, val, 'coef')
+    elif kind == 'op':
+        text(xx + w / 2, MID_Y, val, 'op')
+    elif kind == 'tile':
+        scheme, seed, lab = val
+        tile(xx, TILE_Y, ROWS, 5, CELL, scheme, seed)
+        text(xx + w / 2, LAB_Y, lab)
+        text(xx + w / 2, DIM_Y, r'$m\times n$', 'dim')
+    elif kind == 'v':
+        e(rf'\fill[c{COL["blue"][0]}] ({f(xx)},{f(MID_Y - 3.0)}) rectangle ++(6.0,6.0);')
+        e(rf'\draw[c{COL["blue"][2]}, line width=0.45pt] ({f(xx)},{f(MID_Y - 3.0)}) rectangle ++(6.0,6.0);')
+        text(xx + 3.0, LAB_Y, r'$v_t$')
+        text(xx + 3.0, DIM_Y, r'$1\times1$', 'dim')
+    xx += w
+fbox(x2 + 4, FB_Y, w2 - 8, FB_H, 'blue')
+text(x2 + w2 / 2, F1_Y, r'$v_t=\beta_2v_{t-1}+(1-\beta_2)\,\|\xi_t\|_F^2/N$', 'fm')
+text(x2 + w2 / 2, F2_Y, r'$u_t=\hat m_t/(\sqrt{\hat v_t}+\epsilon)$', 'fm')
 
+# P3: geodesic step at the origin
+x3, w3 = PX[3], PW[3]
+panel(x3, TY, w3, TH, 'purple', 'Geodesic step', badge=3)
+R3 = 21.0
+cx3, cy3 = x3 + w3 / 2, MID_Y + 2.5
+disk(cx3, cy3, R3)
+z3 = cmath.rect(0.80, math.radians(30))
+e(rf'\draw[gstep] ({f(cx3)},{f(cy3)}) -- ({f(cx3 + R3 * z3.real)},{f(cy3 + R3 * z3.imag)});')
+dot(cx3, cy3); text(cx3 - 1.0, cy3 - 4.6, r'$0$', 'lab')
+dot(cx3 + R3 * z3.real, cy3 + R3 * z3.imag, f'c{COL["purple"][2]}')
+text(cx3 + R3 * z3.real + 2.5, cy3 + R3 * z3.imag - 6.2, r'$Z_t$', 'lab')
+fbox(x3 + 4, FB_Y, w3 - 8, FB_H, 'purple')
+text(x3 + w3 / 2, F1_Y, r'$Z_t=\mathrm{Exp}_0(-\eta_tu_t)$', 'fm')
+text(x3 + w3 / 2, F2_Y, r'$=-U\tanh(\eta_t\Sigma)V^{\top}$', 'fm')
 
-# ================================================================== top row: the update
-TY, TH = 104.0, 104.0
-PW = [78.0, 92.0, 100.0, 70.0, 106.0]         # panel widths; gaps of 7 pt, right edge at 480
-PX = [6.0 + sum(PW[:k]) + 7.0 * k for k in range(5)]
-TILE_Y = TY + 48.0            # bottom of the tiles
-MID = TILE_Y + 12.0           # vertical center of the tiles
-CARD = (TY + 4.5, 34.0)       # formula cards: bottom and height
-
-# panel 0: the contractive weight and its square-root factors
-x, w = PX[0], PW[0]
-panel(x, TY, w, TH, 'blue', 'Contractive weight', second=r'current iterate, $\lVert\hat W_t\rVert_2<1$')
-tile(x + 5, TILE_Y, 19, 24, 6, 5, 'blue', r'$\hat W_t$', r'$m\times n$', seed=1)
-txt(x + 32.0, MID + 5.2, 'SVD', size=5.4, color=SUB)
-arrow((x + 26.5, MID), (x + 37.5, MID), col=C['green']['edge'], lw=0.8, ms=4.6)
-tile(x + 41, MID - 8, 16, 16, 4, 4, 'green', r'$P_t^{1/2}$', r'$m\times m$', kind='spd', seed=2, lsize=6.1)
-tile(x + 61, MID - 6.5, 13, 13, 3, 3, 'green', r'$Q_t^{1/2}$', r'$n\times n$', kind='spd', seed=3, lsize=6.1)
-card(x + 4, CARD[0], w - 8, CARD[1], 'blue', [
-    r'$\hat W_t=W_t/\rho$',
-    r'$P_t=I_m-\hat W_t\hat W_t^{\top}$',
-    r'$Q_t=I_n-\hat W_t^{\top}\hat W_t$'])
-
-# panel 1: chart gradient
-x, w = PX[1], PW[1]
-panel(x, TY, w, TH, 'orange', 'Chart gradient', num='1', second=r'gradient in the M\"obius chart at $\hat W_t$')
-tile(x + 4.5, MID - 7, 14, 14, 4, 4, 'green', r'$P_t^{1/2}$', None, kind='spd', seed=2, lsize=6.1)
-txt(x + 21.8, MID, r'$\times$', size=7.2, color=SUB)
-tile(x + 25.2, TILE_Y, 20, 24, 6, 5, 'orange', r'$G_t$', r'$m\times n$', seed=4)
-txt(x + 48.6, MID, r'$\times$', size=7.2, color=SUB)
-tile(x + 52.0, MID - 5.5, 11, 11, 3, 3, 'green', r'$Q_t^{1/2}$', None, kind='spd', seed=3, lsize=6.1)
-txt(x + 67.6, MID, r'$=$', size=7.2, color=SUB)
-tile(x + 72.5, TILE_Y, 14, 24, 6, 4, 'orange', r'$\xi_t$', r'$m\times n$', seed=5)
-card(x + 4, CARD[0], w - 8, CARD[1], 'orange', [
-    r'$\xi_t=\rho\,P_t^{1/2}G_tQ_t^{1/2}$',
-    r'$\lVert\xi_t\rVert_F=\lVert\grad f(\hat W_t)\rVert_{\hat W_t}$',
-    r'shrinks $G_t$ near the wall'])
-
-# panel 2: moments in the Moebius frame
-x, w = PX[2], PW[2]
-panel(x, TY, w, TH, 'blue', r'M\"obius-frame moments', num='2', second='Adam moments in chart coordinates')
-tile(x + 8, TILE_Y, 14, 24, 6, 4, 'blue', r'$m_{t-1}$', None, seed=6, lsize=6.1)
-txt(x + 27.2, MID, r'$+$', size=7.2, color=SUB)
-tile(x + 32.5, TILE_Y, 14, 24, 6, 4, 'orange', r'$\xi_t$', None, seed=5, lsize=6.1)
-txt(x + 52.0, MID, r'$\to$', size=7.2, color=SUB)
-tile(x + 57.5, TILE_Y, 14, 24, 6, 4, 'blue', r'$m_t$', None, seed=7, lsize=6.1)
-tile(x + 82.0, MID - 4.5, 9, 9, 1, 1, 'blue', r'$v_t$', 'scalar', kind='scalar', lsize=6.1)
-card(x + 4, CARD[0], w - 8, CARD[1], 'blue', [
-    r'$m_t=\beta_1m_{t-1}+(1-\beta_1)\,\xi_t$',
-    r'$v_t=\beta_2v_{t-1}+(1-\beta_2)\lVert\xi_t\rVert_F^2/N$',
-    r'$u_t=\hat m_t/(\sqrt{\hat v_t}+\epsilon)$'])
-
-# the step drawn in panels 3 and 4: Z_t at the origin, then moved to W_t by Moebius addition
-D_STEP = 1.08                                         # geodesic length of the step, eta_t ||u_t||_F
-A_PT = 0.60 * np.exp(1j * np.deg2rad(230))           # \hat W_t
-Z_PT = np.tanh(D_STEP) * np.exp(1j * np.deg2rad(10))  # Z_t, on the ring of radius D_STEP about 0
-B_PT = mob(A_PT, Z_PT)                                # \hat W_{t+1}, on the ring of radius D_STEP about \hat W_t
-RD = 18.5                                             # disk radius in the top row
-
-# panel 3: geodesic step at the origin
-x, w = PX[3], PW[3]
-panel(x, TY, w, TH, 'purple', 'Geodesic step', num='3', second=r'from $0$, of length $\eta_t\lVert u_t\rVert_F$')
-cx, cy = x + w / 2 - 4.0, MID + 1.0
-disk(cx, cy, RD, hi=D_STEP)
-dot((cx, cy))
-txt(cx - 3.4, cy + 0.2, r'$0$', size=5.8)
-xs, ys = geodesic(cx, cy, RD, 0j, Z_PT)
-curve_arrow(xs, ys, C['purple']['edge'], lw=1.15, ms=5.2)
-pz = to_xy(cx, cy, RD, Z_PT)
-dot(pz, col=C['purple']['edge'], r=1.25)
-txt(cx + RD + 3.2, pz[1] + 5.0, r'$Z_t$', size=6.1, color=C['purple']['title'], ha='left')
-ax.plot([pz[0] + 1.1, cx + RD + 2.8], [pz[1] + 0.8, pz[1] + 4.6], color=C['purple']['edge'], lw=0.35, zorder=7)
-card(x + 4, CARD[0], w - 8, CARD[1], 'purple', [
-    r'$u_t=U\Sigma V^{\top}$',
-    r'$Z_t=\Exp_0(-\eta_tu_t)$',
-    r'$\phantom{Z_t}=-U\tanh(\eta_t\Sigma)V^{\top}$'])
-
-# panel 4: Moebius addition
-x, w = PX[4], PW[4]
-panel(x, TY, w, TH, 'purple', r'M\"obius addition', num='4', second=r'the step moved to $\hat W_t$')
-cx, cy = x + w / 2 - 2.0, MID + 1.0
-disk(cx, cy, RD, center=A_PT, hi=D_STEP)
-xs, ys = geodesic(cx, cy, RD, A_PT, B_PT)
-curve_arrow(xs, ys, C['purple']['edge'], lw=1.15, ms=5.2)
-pa, pb = to_xy(cx, cy, RD, A_PT), to_xy(cx, cy, RD, B_PT)
-dot(pa); dot(pb, col=C['purple']['edge'], r=1.25)
-txt(pa[0] - 1.6, pa[1] + 4.6, r'$\hat W_t$', size=6.1, ha='right', z=10,
-    path_effects=[pe.withStroke(linewidth=2.2, foreground='white')])
-txt(cx + RD + 3.2, pb[1] - 3.0, r'$\hat W_{t+1}$', size=6.1, color=C['purple']['title'], ha='left')
-ax.plot([pb[0] + 1.2, cx + RD + 2.8], [pb[1] - 0.5, pb[1] - 3.0], color=C['purple']['edge'], lw=0.35, zorder=7)
-card(x + 4, CARD[0], w - 8, CARD[1], 'purple', [
-    r'$\hat W_{t+1}=\hat W_t\oplus Z_t$',
-    r'$=\hat W_t+P_t^{1/2}Z_t(I_n+\hat W_t^{\top}Z_t)^{-1}Q_t^{1/2}$',
-    r'$W_{t+1}=\rho\,\hat W_{t+1}$'])
+# P4: Moebius addition
+x4, w4 = PX[4], PW[4]
+panel(x4, TY, w4, TH, 'purple', 'M\\"obius addition', badge=4)
+R4 = 21.0
+cx4, cy4 = x4 + w4 / 2, cy3
+disk(cx4, cy4, R4)
+a4 = cmath.rect(0.50, math.radians(240))
+q4 = mobius_add(a4, z3)
+e(rf'\draw[gstep] {path_pts(geodesic_points(a4, q4), cx4, cy4, R4)};')
+dot(cx4 + R4 * a4.real, cy4 + R4 * a4.imag)
+dot(cx4 + R4 * q4.real, cy4 + R4 * q4.imag, f'c{COL["purple"][2]}')
+text(cx4 + R4 * a4.real + 1.0, cy4 + R4 * a4.imag - 5.8, r'$W_t$', 'lab')
+text(cx4 + R4 * q4.real - 1.0, cy4 + R4 * q4.imag - 6.4, r'$W_{t+1}$', 'lab')
+fbox(x4 + 4, FB_Y, w4 - 8, FB_H, 'purple')
+text(x4 + w4 / 2, F1_Y, r'$W_{t+1}=W_t\oplus Z_t$', 'fm')
+text(x4 + w4 / 2, F2_Y, r'$d(W_t,W_{t+1})=\eta_t\|u_t\|_F$', 'fm')
 
 # arrows between the top panels
 for k in range(4):
-    x0 = PX[k] + PW[k]; x1 = PX[k + 1]
-    arrow((x0 + 0.5, MID), (x1 - 0.4, MID), col=FLOW, lw=1.5, ms=7.5)
+    e(rf'\draw[arr] ({f(PX[k] + PW[k] + 0.4)},{f(MID_Y)}) -- ({f(PX[k + 1] - 0.4)},{f(MID_Y)});')
 
-# ================================================================== bottom row
-BY, BH = 25.0, 72.0
+# next-iteration loop in the gap between the rows
+LY = 104.4
+c_loop = 'c' + COL['purple'][2]
+e(rf'\draw[{c_loop}, line width=0.7pt, -{{Stealth[length=3.4pt,width=2.8pt]}}, rounded corners=3pt] '
+  rf'({f(PX[4] + PW[4] / 2)},{f(TY)}) -- ({f(PX[4] + PW[4] / 2)},{f(LY)}) -- ({f(PX[0] + PW[0] / 2)},{f(LY)}) -- ({f(PX[0] + PW[0] / 2)},{f(TY)});')
+e(rf'\node[loop] at ({f((PX[0] + PX[4] + PW[4]) / 2)},{f(LY)}) {{next iteration:\ \ $(W_t,\,m_{{t-1}},\,v_{{t-1}})\leftarrow(W_{{t+1}},\,m_t,\,v_t)$}};')
 
-# B1: contractions are whitened cross-correlations; memory coordinates
-x, w = 6.0, 180.0
-panel(x, BY, w, BH, 'green', 'Contractions are cross-correlations',
-      second=r'$\lVert W\rVert_2<1$ iff $W=\mathbb{E}[\tilde x\tilde y^{\top}]$ for a nondegenerate whitened Gaussian pair')
-TAUS = (10.0, 100.0, 1000.0)
-SIGS = [(t - 1) / (t + 1) for t in TAUS]             # tilde tau = (1 + s) / (1 - s)
-MUS = [np.arctanh(s) for s in SIGS]                   # = 0.5 log tilde tau: evenly spaced
-L0, L1 = x + 12.0, x + 104.0                          # extent of both rulers
-SIG_Y, MU_Y = BY + 42.5, BY + 11.0                    # the two rulers
-SC, SC_Y = 15.0, BY + 20.5                            # size and bottom of the scatter squares
-EUC_C, MEM_C, WALL_C = '#cf7a2c', '#2f8f5f', BALL_EDGE
+# ---------------------------------------------------------------- bottom row: the geometry
+BY, BH = 15.5, 82.0
+BW = [170.0, 150.0, 150.0]
+BGAP = (WIDTH - 2.0 - sum(BW)) / 2
+BX = [1.0, 1.0 + BW[0] + BGAP, 1.0 + BW[0] + BW[1] + 2 * BGAP]
 
+# (a) memory coordinates: sigma ruler -> mu ruler
+xa, wa = BX[0], BW[0]
+panel(xa, BY, wa, BH, 'blue', '(a) Memory coordinates', sub="Fisher's $z$ of the singular values")
+rx0, rx1 = xa + 16.0, xa + 97.0
+ys, ym = BY + 52.0, BY + 21.0
+MU_MAX = 4.25
+def X_s(sv): return rx0 + (rx1 - rx0) * sv
+def X_m(mv): return rx0 + (rx1 - rx0) * mv / MU_MAX
+taus = [2, 10, 100, 1000]
+shades = ['B3CDEC', '7FA9DB', '4F85C6', '2C5C99']
+for t, c in zip(taus, shades):
+    sv = 1 - 1 / t; mv = math.atanh(sv)
+    e(rf'\draw[c{c}, line width=0.75pt] ({f(X_s(sv))},{f(ys)}) -- ({f(X_m(mv))},{f(ym)});')
+e(rf'\draw[axis] ({f(rx0)},{f(ys)}) -- ({f(rx1)},{f(ys)});')
+e(rf'\draw[c{COL["purple"][2]}, line width=1.1pt] ({f(rx1)},{f(ys - 3.0)}) -- ({f(rx1)},{f(ys + 3.0)});')
+e(rf'\draw[axis, -{{Stealth[length=2.8pt,width=2.4pt]}}] ({f(rx0)},{f(ym)}) -- ({f(rx1 + 6)},{f(ym)});')
+for t, c in zip(taus, shades):
+    sv = 1 - 1 / t; mv = math.atanh(sv)
+    e(rf'\fill[c{c}] ({f(X_s(sv))},{f(ys)}) circle (1.3);')
+    e(rf'\fill[c{c}] ({f(X_m(mv))},{f(ym)}) circle (1.3);')
+    lab = {2: r'$\tau=2$', 10: r'$10$', 100: r'$10^2$', 1000: r'$10^3$'}[t]
+    text(X_m(mv), ym - 6.0, lab, 'tick')
+text(rx0 - 9.0, ys, r'$\sigma$', 'lab')
+text(rx0 - 9.0, ym, r'$\mu$', 'lab')
+text(rx0, ys + 5.6, r'$0$', 'tick')
+text(rx0, ym + 5.0, r'$0$', 'tick')
+text(rx1, ys + 6.2, r'$1$', 'tick')
+text(rx1 + 6.0, ym + 5.0, r'$\infty$', 'tick')
+fbox(xa + wa - 63.0, BY + 6.0, 58.0, 52.0, 'blue')
+fx = xa + wa - 34.0
+text(fx, BY + 47.5, r'$\mu_i=\operatorname{artanh}\sigma_i$', 'fm')
+text(fx, BY + 35.0, r'$\phantom{\mu_i}=\tfrac12\log(2\tau_i-1)$', 'fm')
+text(fx, BY + 20.5, r'$d(0,W)=\|\mu(W)\|_2$', 'fm')
+text(fx, BY + 10.5, r'boundary at $\mu=\infty$', 'note')
 
-def mu_x(m):
-    return L0 + 4.0 + (L1 - 10.0 - L0 - 4.0) * (m - 0.25) / 3.5
+# (b) Moebius frame vs. parallel transport
+xb, wb = BX[1], BW[1]
+panel(xb, BY, wb, BH, 'blue', '(b) M\\"obius frame', sub=r'vs.\ parallel transport')
+Rb = 27.0
+cxb, cyb = xb + 35.0, BY + 37.0
+disk(cxb, cyb, Rb, 'blue', rings=False)
+A = complex(-0.46, -0.30); B = complex(0.50, -0.30); C = complex(0.02, 0.56)
+for p, q in [(A, B), (B, C), (C, A)]:
+    e(rf'\draw[c{COL["gray"][2]}, line width=0.6pt] {path_pts(geodesic_points(p, q), cxb, cyb, Rb)};')
+def tangent(p, q):
+    pts = geodesic_points(p, q, 400)
+    d = pts[1] - pts[0]
+    return d / abs(d)
+def angle_at(p, q, r):
+    return abs(cmath.phase(tangent(p, r) / tangent(p, q)))
+alpha, beta, gamma = angle_at(A, B, C), angle_at(B, C, A), angle_at(C, A, B)
+hol = math.pi - (alpha + beta + gamma)
+for p, lab, dx, dy in [(A, r'$A$', -5.2, -2.6), (B, r'$B$', 5.0, -3.0), (C, r'$C$', 0.0, 5.2)]:
+    dot(cxb + Rb * p.real, cyb + Rb * p.imag, f'c{COL["gray"][2]}', 1.0)
+    text(cxb + Rb * p.real + dx, cyb + Rb * p.imag + dy, lab, 'lab')
+v0 = cmath.rect(1.0, math.radians(102))
+vT = v0 * cmath.rect(1.0, -hol)
+L = 14.5
+ax, ay = cxb + Rb * A.real, cyb + Rb * A.imag
+e(rf'\draw[mom, c{COL["gray"][0]}, dash pattern=on 1.8pt off 1.1pt] ({f(ax)},{f(ay)}) -- ++({f(L * vT.real)},{f(L * vT.imag)});')
+e(rf'\draw[mom, c{COL["blue"][2]}] ({f(ax)},{f(ay)}) -- ++({f(L * v0.real)},{f(L * v0.imag)});')
+a0, a1 = math.degrees(cmath.phase(vT)), math.degrees(cmath.phase(v0))
+e(rf'\draw[c{COL["gray"][2]}, line width=0.45pt] ([shift=({f(a0)}:8.0)]{f(ax)},{f(ay)}) arc ({f(a0)}:{f(a1)}:8.0);')
+fbox(xb + 68.0, BY + 6.0, wb - 73.0, 52.0, 'blue')
+fxb = xb + 68.0 + (wb - 73.0) / 2
+text(fxb, BY + 48.5, r'\textcolor{c2C5C99}{frame (\textbf{BALM})}', 'note')
+text(fxb, BY + 39.0, r'$\Theta_{B\to C}\circ\Theta_{A\to B}=\Theta_{A\to C}$', 'fm')
+text(fxb, BY + 23.5, r'\textcolor{c5E636B}{parallel transport}', 'note')
+text(fxb, BY + 14.0, r'$\Pi_{B\to C}\circ\Pi_{A\to B}\neq\Pi_{A\to C}$', 'fm')
 
+# (c) geodesic vs. Euclidean step
+xc, wc = BX[2], BW[2]
+panel(xc, BY, wc, BH, 'purple', '(c) Any step size is stable')
+Rc = 27.0
+cxc, cyc = xc + 35.0, BY + 37.0
+disk(cxc, cyc, Rc)
+a = cmath.rect(0.50, math.radians(230))
+direction = cmath.rect(1.0, math.radians(20))
+h = 2.8                                    # chart length of both steps
+zc = math.tanh(h / math.sqrt(2)) * direction
+qc = mobius_add(a, zc)
+# a Euclidean step in the same direction: it leaves the disk where |a + t d| = 1
+bq = (a.conjugate() * direction).real
+t_exit = -bq + math.sqrt(bq * bq - (abs(a) ** 2 - 1))
+tcross = a + t_exit * direction
+eu = a + (t_exit + 0.16) * direction
+e(rf'\draw[c{COL["gray"][2]}, line width=0.65pt, dash pattern=on 2.0pt off 1.2pt, -{{Stealth[length=3.0pt,width=2.4pt]}}] '
+  rf'({f(cxc + Rc * a.real)},{f(cyc + Rc * a.imag)}) -- ({f(cxc + Rc * eu.real)},{f(cyc + Rc * eu.imag)});')
+e(rf'\draw[gstep] {path_pts(geodesic_points(a, qc), cxc, cyc, Rc)};')
+cxx, cyy = cxc + Rc * tcross.real, cyc + Rc * tcross.imag
+e(rf'\draw[cC0392B, line width=0.85pt] ({f(cxx - 2.3)},{f(cyy - 2.3)}) -- ++(4.6,4.6) ({f(cxx - 2.3)},{f(cyy + 2.3)}) -- ++(4.6,-4.6);')
+dot(cxc + Rc * a.real, cyc + Rc * a.imag)
+dot(cxc + Rc * qc.real, cyc + Rc * qc.imag, f'c{COL["purple"][2]}')
+text(cxc + Rc * a.real - 2.0, cyc + Rc * a.imag - 5.6, r'$W_t$', 'lab')
+fbox(xc + 68.0, BY + 6.0, wc - 73.0, 52.0, 'purple')
+fxc = xc + 68.0 + (wc - 73.0) / 2
+text(fxc, BY + 48.5, r'\textcolor{c64479A}{geodesic step (\textbf{BALM})}', 'note')
+text(fxc, BY + 39.0, r'$\|W_{t+1}\|_2<1$', 'fm')
+text(fxc, BY + 23.5, r'\textcolor{c5E636B}{Euclidean step, same length}', 'note')
+text(fxc, BY + 14.0, r'can leave $\mathbb{B}$', 'fm')
 
-def sig_x(s):
-    return L0 + (L1 - L0) * s
+# ---------------------------------------------------------------- legend (items placed one after the other)
+LGY = 6.6
+items = [('blue', 'weight, first moment'), ('orange', 'gradient'), ('green', 'square-root factors'),
+         ('purple', 'geodesic step')]
+prev = None
+for k, (scheme, lab) in enumerate(items):
+    dark, light, stroke, _ = COL[scheme]
+    pos = f'(88.0,{f(LGY)})' if prev is None else f'([xshift=11pt]{prev}.east)'
+    e(rf'\node[inner sep=0pt, minimum size=6.4pt, anchor=west, fill=c{light}, draw=c{stroke}, line width=0.4pt] (S{k}) at {pos} {{}};')
+    e(rf'\fill[c{dark}] (S{k}.south west) rectangle (S{k}.center) (S{k}.center) rectangle (S{k}.north east);')
+    e(rf'\draw[c{stroke}, line width=0.4pt] (S{k}.south west) rectangle (S{k}.north east);')
+    e(rf'\node[leg, anchor=west] (L{k}) at ([xshift=2.2pt]S{k}.east) {{{lab}}};')
+    prev = f'L{k}'
+e(rf'\draw[c{COL["gray"][2]}, line width=0.65pt, dash pattern=on 2.0pt off 1.2pt, -{{Stealth[length=3.0pt,width=2.4pt]}}] ([xshift=11pt]{prev}.east) -- ++(13,0) coordinate (E);')
+e(rf'\node[leg, anchor=west] at ([xshift=2.2pt]E) {{Euclidean step, transport}};')
+e(r'\end{tikzpicture}')
 
-
-# sigma ruler: the three timescales crowd against the wall sigma = 1
-ax.plot([L0, L1], [SIG_Y, SIG_Y], color=INK, lw=0.6, zorder=4, solid_capstyle='butt')
-ax.plot([L0, L0], [SIG_Y - 1.4, SIG_Y + 1.4], color=INK, lw=0.55, zorder=4)
-ax.plot([L1, L1], [SIG_Y - 3.6, SIG_Y + 3.6], color=WALL_C, lw=1.5, zorder=5, solid_capstyle='butt')
-txt(x + 6.2, SIG_Y, r'$\sigma$', size=6.3, color=INK)
-txt(L0, SIG_Y + 4.0, r'$0$', size=5.4, color=SUB)
-txt(L1, SIG_Y + 6.0, r'$1$', size=5.4, color=WALL_C)
-# mu ruler: evenly spaced, the wall at infinite distance
-ax.plot([L0, L1 - 1.2], [MU_Y, MU_Y], color=INK, lw=0.6, zorder=4, solid_capstyle='butt')
-arrow((L1 - 2.2, MU_Y), (L1 + 1.6, MU_Y), col=INK, lw=0.6, ms=3.4)
-ax.plot([L0, L0], [MU_Y - 1.4, MU_Y + 1.4], color=INK, lw=0.55, zorder=4)
-txt(x + 6.2, MU_Y, r'$\mu$', size=6.3, color=INK)
-txt(L0, MU_Y - 4.3, r'$0$', size=5.4, color=SUB)
-txt(L1 + 1.2, MU_Y - 4.3, r'$\infty$', size=5.8, color=WALL_C)
-rng = np.random.default_rng(11)
-g = rng.standard_normal((2, 260))
-for s, m, lab in zip(SIGS, MUS, (r'$\tilde\tau=10$', r'$10^2$', r'$10^3$')):
-    xs_, xm = sig_x(s), mu_x(m)
-    ax.plot([xs_, xs_], [SIG_Y - 1.5, SIG_Y + 1.5], color=EUC_C, lw=0.75, zorder=5)
-    ax.plot([xm, xm], [MU_Y - 1.5, MU_Y + 1.5], color=MEM_C, lw=0.85, zorder=5)
-    txt(xm, MU_Y - 4.3, lab, size=5.4, color=MEM_C)
-    # a whitened Gaussian pair with correlation s:  y = s x + sqrt(1 - s^2) e
-    xx = g[0]; yy = s * g[0] + np.sqrt(1 - s ** 2) * g[1]
-    rbox(xm - SC / 2, SC_Y, SC, SC, '#c3cdd8', '#ffffff', lw=0.4, r=1.3, z=3)
-    k = 0.14 * SC
-    keep = (abs(xx) < 3.3) & (abs(yy) < 3.3)
-    ax.scatter(xm + k * xx[keep], SC_Y + SC / 2 + k * yy[keep], s=0.32, color=MEM_C, alpha=0.8, lw=0, zorder=4)
-    ax.plot([xm, xs_], [SC_Y + SC + 0.7, SIG_Y - 2.0], color=EUC_C, lw=0.4, ls=(0, (1.3, 1.1)), zorder=3)
-    ax.plot([xm, xm], [SC_Y - 0.7, MU_Y + 2.0], color=MEM_C, lw=0.4, ls=(0, (1.3, 1.1)), zorder=3)
-card(x + 111, BY + 5.5, 64, 43.0, 'green', [
-    r'$\sigma_i$: canonical correlations',
-    r"$\mu_i=\artanh\sigma_i$ (Fisher's $z$)",
-    r'$\mu_i=\tfrac12\log\tilde\tau_i$',
-    r'$d(0,W)=\lVert\mu(W)\rVert_2$',
-    r'wall $\sigma_i=1$ at $\mu_i=\infty$'], size=5.7)
-
-# B2: the Moebius frame (path independent) against parallel transport (holonomy)
-x, w = 192.0, 150.0
-panel(x, BY, w, BH, 'blue', r'M\"obius frame, no transport', second='the first moment keeps its chart coordinates')
-cx, cy, RB = x + 27.5, BY + 28.0, 21.0
-disk(cx, cy, RB, rings=(0.5, 1.0, 1.5))
-PA = 0.62 * np.exp(1j * np.deg2rad(218)); PB = 0.66 * np.exp(1j * np.deg2rad(328)); PC = 0.50 * np.exp(1j * np.deg2rad(92))
-for p_, q_ in ((PA, PB), (PB, PC), (PA, PC)):
-    xs, ys = geodesic(cx, cy, RB, p_, q_)
-    ax.plot(xs, ys, color='#8f9aa6', lw=0.5, zorder=6, ls=(0, (1.6, 1.2)) if (p_, q_) == (PA, PC) else '-')
-
-
-def tangent_angle(p, q, at_end):
-    xs, ys = geodesic(0, 0, 1, p, q, n=400)
-    i, j = (-2, -1) if at_end else (0, 1)
-    return np.arctan2(ys[j] - ys[i], xs[j] - xs[i])
-
-
-def transport(theta, path):
-    """Euclidean angle of a vector after parallel transport along a chain of geodesics (conformal metric:
-    the angle to the tangent of each geodesic is constant)."""
-    for p, q in zip(path[:-1], path[1:]):
-        theta = theta + tangent_angle(p, q, True) - tangent_angle(p, q, False)
-    return theta
-
-
-TH0 = np.deg2rad(40.0)
-LV = 8.5
-pa_, pc_ = to_xy(cx, cy, RB, PA), to_xy(cx, cy, RB, PC)
-arrow(pa_, (pa_[0] + LV * np.cos(TH0), pa_[1] + LV * np.sin(TH0)), col=FLOW, lw=1.0, ms=4.6, z=9)
-LC = LV * (1 - abs(PC) ** 2) / (1 - abs(PA) ** 2)    # the frame rescales by the conformal factor
-for path in ([PA, PC], [PA, PB, PC]):
-    th_ = transport(TH0, path)
-    arrow(pc_, (pc_[0] + LC * np.cos(th_), pc_[1] + LC * np.sin(th_)), col=TRANSPORT, lw=0.8, ms=4.2, z=8)
-arrow(pc_, (pc_[0] + LC * np.cos(TH0), pc_[1] + LC * np.sin(TH0)), col=FLOW, lw=1.0, ms=4.6, z=9)
-for p_, lab, dx_, dy_ in ((PA, r'$A$', -3.2, -2.8), (PB, r'$B$', 3.0, -2.6), (PC, r'$C$', -3.8, 0.6)):
-    q = to_xy(cx, cy, RB, p_)
-    dot(q, r=1.15)
-    txt(q[0] + dx_, q[1] + dy_, lab, size=5.8)
-# card with the formulas and a key for the two kinds of arrows
-cxx, cw_ = x + 54.5, 91.0
-rbox(cxx, BY + 5.5, cw_, 43.0, mix(C['blue']['edge'], '#ffffff', 0.35), '#ffffff', lw=0.5, r=2.6, z=2)
-f1 = r'$\Theta_{A\to B}(X)=P_B^{1/2}P_A^{-1/2}XQ_A^{-1/2}Q_B^{1/2}$'
-f2 = r'$\Theta_{B\to C}\circ\Theta_{A\to B}=\Theta_{A\to C}$'
-fs2 = fit_size([f1], cw_ - 9, 5.9)
-txt(cxx + cw_ / 2, BY + 40.5, f1, size=fs2)
-txt(cxx + cw_ / 2, BY + 31.0, f2, size=fs2)
-for yy, col_, lw_k, lab_ in ((BY + 20.5, FLOW, 1.0, r'frame: path independent'),
-                             (BY + 11.5, TRANSPORT, 0.8, r'transport: path dependent')):
-    arrow((cxx + 6.0, yy), (cxx + 15.0, yy), col=col_, lw=lw_k, ms=4.4)
-    txt(cxx + 18.0, yy, lab_, size=5.6, ha='left')
-
-# B3: guarantees of one step
-x, w = 348.0, 132.0
-panel(x, BY, w, BH, 'gray', 'What the analysis guarantees', second='proved in exact arithmetic (Section 4)')
-rows = [
-    ('exact step', r'$d(\hat W_t,\hat W_{t+1})=\eta_t\lVert u_t\rVert_F$'),
-    ('stability', r'$\lVert W_t\rVert_2<\rho$ for every step size'),
-    ('memory', r'$|\Delta\log\tilde\tau_i|\le2\eta_t\lVert u_t\rVert_F$ per step'),
-    ('separation', r'$O(\log\tau_\star)$ steps, $\Omega(\tau_\star)$ if projected'),
-    ('convergence', r'$O(T^{-1/2})$ stationarity'),
-]
-rbox(x + 4, BY + 5.5, w - 8, 42.0, mix(C['gray']['edge'], '#ffffff', 0.35), '#ffffff', lw=0.5, r=2.6, z=2)
-FX = 47.0                                             # left edge of the statements
-fs = fit_size([r_[1] for r_ in rows], w - FX - 7.0, 5.8)
-for k, (a, b) in enumerate(rows):
-    yy = BY + 42.0 - k * 7.9
-    ax.add_patch(Circle((x + 9.4, yy), 2.0, facecolor='#3a9c6b', edgecolor='none', zorder=5))
-    ax.plot([x + 8.4, x + 9.2, x + 10.6], [yy + 0.05, yy - 0.85, yy + 0.95], color='white', lw=0.55, zorder=6,
-            solid_capstyle='round', solid_joinstyle='round')
-    txt(x + 13.6, yy, a, size=5.6, color=SUB, ha='left')
-    txt(x + FX, yy, b, size=fs, ha='left')
-
-# ================================================================== leaders: each bottom panel explains a top step
-for xc, col in ((PX[0] + PW[0] / 2, 'green'), (PX[2] + PW[2] / 2, 'blue'), (PX[4] + PW[4] / 2, 'gray')):
-    arrow((xc, BY + BH + 0.3), (xc, TY - 0.3), col=C[col]['edge'], lw=0.9, ms=4.6)
-
-# ================================================================== next-iteration loop around the figure
-LOOP = C['purple']['edge']
-lyb, xr, xl, ly_top = 15.5, W - 2.2, 2.2, MID
-ax.plot([PX[4] + PW[4], xr, xr, xl, xl], [ly_top, ly_top, lyb, lyb, ly_top], color=LOOP, lw=0.9, zorder=1,
-        solid_joinstyle='round')
-arrow((xl, ly_top), (PX[0] + 0.3, ly_top), col=LOOP, lw=0.9, ms=4.8)
-lab = txt(W / 2, lyb, r'next iteration $t\leftarrow t+1$: \ $m_t$ and $v_t$ carry over unchanged, without transport', size=5.9,
-          color=C['purple']['title'], z=9)
-lw_ = width_pt(lab)
-rbox(W / 2 - lw_ / 2 - 4, lyb - 4.2, lw_ + 8, 8.4, LOOP, '#ffffff', lw=0.55, r=2.0, z=8)
-
-# ================================================================== legend
-items = [('blue', 'weight and first moment'), ('orange', 'gradient'),
-         ('green', r'square-root factors $P_t^{1/2},Q_t^{1/2}$'), ('purple', 'geodesic step'), ('gray', 'guarantees')]
-texts, widths = [], []
-for col, labtxt in items:
-    t = txt(0, 0, labtxt, size=5.8, ha='left')
-    texts.append(t); widths.append(width_pt(t))
-t_c = txt(0, 0, 'computation', size=5.8, ha='left'); w_c = width_pt(t_c)
-GAP = 10.5
-total = sum(9.2 + wd for wd in widths) + 14.8 + w_c + GAP * len(items)
-lx, ly = (W - total) / 2, 5.6
-for (col, labtxt), t, wd in zip(items, texts, widths):
-    tile(lx, ly - 3.2, 6.4, 6.4, 2, 2, col, seed=9)
-    t.set_position((lx + 9.2, ly)); lx += 9.2 + wd + GAP
-for t, wd, col_, ls_ in ((t_c, w_c, FLOW, '-'),):
-    arrow((lx, ly), (lx + 12, ly), col=col_, lw=1.0 if ls_ == '-' else 0.8, ms=4.8, ls=ls_)
-    t.set_position((lx + 14.8, ly)); lx += 14.8 + wd + GAP
-
-fig.savefig(output_path('fig_method.pdf'))
-fig.savefig(output_path('fig_method.png'), dpi=300)
-print('saved')
+# ================================================================ document
+colors = set()
+for v in COL.values():
+    colors.update(v)
+colors.update(['C0392B', '2C5C99', '5E636B', '64479A', 'B3CDEC', '7FA9DB', '4F85C6'])
+head = r'''\RequirePackage{fix-cm}
+\documentclass[border=0pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usepackage[scaled=0.92]{helvet}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+''' + '\n'.join(rf'\definecolor{{c{c}}}{{HTML}}{{{c}}}' for c in sorted(colors)) + r'''
+\DeclareFontShape{OT1}{cmr}{m}{n}{<->cmr10}{}
+\DeclareFontShape{OML}{cmm}{m}{it}{<->cmmi10}{}
+\DeclareFontShape{OMS}{cmsy}{m}{n}{<->cmsy10}{}
+\DeclareFontShape{OMX}{cmex}{m}{n}{<->cmex10}{}
+\DeclareFontShape{OT1}{cmr}{bx}{n}{<->cmbx10}{}
+\DeclareMathOperator{\artanh}{artanh}
+\tikzset{
+  panel/.style={rounded corners=2.6pt, line width=0.6pt},
+  fbox/.style={rounded corners=1.8pt, line width=0.45pt, fill=white},
+  arr/.style={-{Stealth[length=3.6pt,width=3.0pt]}, line width=0.8pt, color=c2C5C99},
+  gstep/.style={-{Stealth[length=3.4pt,width=2.8pt]}, line width=0.9pt, color=c64479A},
+  mom/.style={-{Stealth[length=3.2pt,width=2.6pt]}, line width=0.85pt},
+  axis/.style={line width=0.55pt, color=black!70},
+  ttl/.style={font=\sffamily\bfseries\fontsize{6.9}{8.2}\selectfont, anchor=base west, yshift=-2.4pt},
+  sub/.style={font=\sffamily\fontsize{5.6}{6.6}\selectfont, text=black!55},
+  badge/.style={circle, inner sep=0pt, minimum size=8.2pt, text=white, font=\sffamily\bfseries\fontsize{5.8}{6}\selectfont},
+  lab/.style={font=\fontsize{6.9}{8}\selectfont, inner sep=0.5pt},
+  fm/.style={font=\fontsize{6.6}{7.6}\selectfont, inner sep=0.5pt},
+  coef/.style={font=\fontsize{6.4}{7.4}\selectfont, inner sep=0pt},
+  op/.style={font=\fontsize{7.4}{8.4}\selectfont, text=black!75},
+  dim/.style={font=\fontsize{5.3}{6.2}\selectfont, text=black!55},
+  tick/.style={font=\fontsize{5.8}{6.8}\selectfont, text=black!75},
+  note/.style={font=\sffamily\fontsize{5.5}{6.5}\selectfont, text=black!60},
+  loop/.style={font=\sffamily\fontsize{6.0}{7}\selectfont, text=c64479A, fill=white, inner xsep=3pt, inner ysep=1.0pt},
+  leg/.style={font=\sffamily\fontsize{5.8}{6.8}\selectfont, text=black!75},
+}
+\thickmuskip=3.5mu plus 2mu\medmuskip=2.5mu plus 1mu\thinmuskip=2.2mu
+\begin{document}
+'''
+doc = head + '\n'.join(OUT) + '\n\\end{document}\n'
+OUTDIR = os.path.join(HERE, 'out')
+os.makedirs(OUTDIR, exist_ok=True)
+TEX = os.path.join(OUTDIR, 'fig_method.tex')
+open(TEX, 'w').write(doc)
+print(f'holonomy of the triangle: {math.degrees(hol):.1f} deg; geodesic end |W_t+1| = {abs(qc):.3f}')
+if '--no-compile' not in sys.argv:
+    build = os.path.join(OUTDIR, 'fig_method_build')
+    os.makedirs(build, exist_ok=True)
+    r = subprocess.run(['pdflatex', '-interaction=nonstopmode', '-output-directory', build, TEX],
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        print(r.stdout[-3000:]); sys.exit(1)
+    os.replace(os.path.join(build, 'fig_method.pdf'), os.path.join(OUTDIR, 'fig_method.pdf'))
+    print('wrote figures/out/fig_method.pdf')

@@ -4,7 +4,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from mbopt import (CorrelationAdam, BallRSGD, project_spectral, spectral_soft, exp_chart,
+from mbopt import (BALM, BallRSGD, project_spectral, spectral_soft, exp_chart,
                    orthogonal_exp, log0, radius0)
 
 ap = argparse.ArgumentParser()
@@ -140,7 +140,7 @@ rec = [p for n_, p in model.named_parameters() if n_ in ('Wr', 'V', 'S')]
 oth = [p for n_, p in model.named_parameters() if n_ not in ('Wr', 'V', 'S')]
 m = args.method
 if m in ('ours', 'ours_elem', 'ours_noT'):
-    opt_rec = CorrelationAdam(rec, lr=args.lr, radius=1.0,
+    opt_rec = BALM(rec, lr=args.lr, radius=1.0,
                          second='elem' if m == 'ours_elem' else 'scalar',
                          transport=(m != 'ours_noT'), compute_device=torch.device('cpu'))
 elif m == 'rsgd':

@@ -3,7 +3,7 @@ Sorted memory coordinates mu_i = artanh(sigma_i), i = 1..n, of the weight at the
 accuracy (best['svals']), for each constrained method at the step size selected for Table 2 (make_results_tex.py).
 Prints, per benchmark and method, the source of the spectrum, how many singular values lie in the band
 sigma >= 1 - 2^-24 (one up to single-precision rounding), how many coordinates sit at the clip (projection, spectral
-normalization) or at the cap (CorrelationAdam), the median (lower median, as logged during training), the largest
+normalization) or at the cap (BALM), the median (lower median, as logged during training), the largest
 gap between adjacent coordinates, and every number quoted in the appendix text on the memory spectrum."""
 import glob, json
 import numpy as np
@@ -21,7 +21,7 @@ TOP = 9.8                                      # top of the plotted range, as in
 ONE32 = 1 - 2.0 ** -24                         # sigma >= ONE32: sigma rounds to one in single precision
 ROUND = np.arctanh(ONE32)                      # about 8.66
 BAND_Y = TOP - 0.35                            # where coordinates that round to one are drawn
-CAP = 7.0                                      # cap mu_max of CorrelationAdam
+CAP = 7.0                                      # cap mu_max of BALM
 TOL = 0.01                                     # |mu_i - level| <= TOL counts as sitting at the clip or the cap
 INIT = np.arctanh(0.9)                         # every run starts from W_0 = 0.9 Q_0 (checked against args below)
 SQ = dict(marker='s', ms=4.4, mfc='none', mew=0.9)   # projected Adam as open squares, as in fig_teacher.py
@@ -87,7 +87,7 @@ for g, task, title in PANELS:
         r = pick(g, task, key); n = r['args']['hidden']
         assert r['args']['init_scale'] == 0.9
         ranks, s, src = spectrum(r); m = mu(s); full = len(ranks) == n
-        # clip of projection and spectral normalization: sigma <= args.cap; cap of CorrelationAdam: mu <= 7
+        # clip of projection and spectral normalization: sigma <= args.cap; cap of BALM: mu <= 7
         level = {'proj': np.arctanh(r['args']['cap']), 'sn': np.arctanh(r['args']['cap']), 'ours': CAP}.get(sty)
         st = dict(title=title[4:], n=n, lr=r['args']['lr'], epoch=r['best']['epoch'], src=src, full=full, ranks=ranks,
                   s=s, level=level, round1=count(ranks, s >= ONE32, n),

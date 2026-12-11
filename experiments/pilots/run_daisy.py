@@ -5,7 +5,7 @@ import argparse, json, os, time, math
 import numpy as np
 import torch
 import torch.nn as nn
-from mbopt import CorrelationAdam, project_spectral, spectral_soft, exp_chart, log0, orthogonal_exp
+from mbopt import BALM, project_spectral, spectral_soft, exp_chart, log0, orthogonal_exp
 
 SPECS = {  # name: (input columns, output columns)
     'exchanger': ([1], [2]), 'evaporator': ([0, 1, 2], [3, 4, 5]), 'steamgen': ([1, 2, 3, 4], [5, 6, 7, 8]),
@@ -90,7 +90,7 @@ rec = [model.V] if args.method == 'chart' else ([model.S] if args.method == 'ort
 oth = [model.B, model.C, model.D, model.c]
 m = args.method
 if m in ('ours', 'ours_noT', 'ours_elem'):
-    opt_rec = CorrelationAdam(rec, lr=args.lr, second='elem' if m == 'ours_elem' else 'scalar', transport=(m != 'ours_noT'))
+    opt_rec = BALM(rec, lr=args.lr, second='elem' if m == 'ours_elem' else 'scalar', transport=(m != 'ours_noT'))
 else:
     opt_rec = torch.optim.Adam(rec, lr=args.lr)
 opt_oth = torch.optim.Adam(oth, lr=args.lr_other)

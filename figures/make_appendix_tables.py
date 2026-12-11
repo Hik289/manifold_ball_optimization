@@ -76,27 +76,25 @@ for g, task, label in BENCH:
         rs = runs(g, task, m)
         pre = '\\rowcolor{oursbg}' if m == 'ours_noT' else '\\rowcolor{otherbg}'
         if rs and rs[0].get('running'):
-            block.append(f'{pre} & {name} & \\multicolumn{{5}}{{c}}{{\\emph{{running}}}}\\\\'); continue
+            block.append(f'{pre} & {name} & \\multicolumn{{3}}{{c}}{{\\emph{{running}}}}\\\\'); continue
         if not rs:
             log = results_path(g, f'{task}_{m}_1e-3.log')
             # the run stopped when the SVD at an evaluation met non-finite weights, before its first JSON dump at
             # epoch 100 (10 x eval_every); figures/make_app_replicates.py checks this for every such log
             if os.path.exists(log) and 'non-finite' in open(log).read():
-                block.append(f'{pre} & {name} & $10^{{-3}}$ & \\multicolumn{{4}}{{c}}{{\\emph{{non-finite weights within 100 epochs}}}}\\\\')
+                block.append(f'{pre} & {name} & \\multicolumn{{3}}{{c}}{{--}}\\\\')   # non-finite within 100 epochs
             else:
-                block.append(f'{pre} & {name} & \\multicolumn{{5}}{{c}}{{\\emph{{running}}}}\\\\')
+                block.append(f'{pre} & {name} & \\multicolumn{{3}}{{c}}{{\\emph{{running}}}}\\\\')
             continue
-        b = max(rs, key=lambda r: r['val'])
-        other = sorted((r for r in rs if r is not b), key=lambda r: r['lr'])
-        lr = lr_tex(b['lr']) + (' (' + ', '.join(lr_tex(r['lr']) for r in other) + ')' if other else '')
-        block.append(f'{pre} & {name} & {lr} & ${b["epoch"]}$ & ${b["val"]:.2f}$ & ${b["test"]:.2f}$ & ${b["hours"]:.1f}$\\\\')
+        b = max(rs, key=lambda r: r['val'])   # the fixed chart: the best of its step sizes on validation
+        block.append(f'{pre} & {name} & ${b["epoch"]}$ & ${b["val"]:.2f}$ & ${b["test"]:.2f}$\\\\')
     # benchmark name on the last row of the block, spanning upwards, so row colors do not cover it
     block[-1] = block[-1].replace(' & ', f' \\multirow{{-{len(NAMES)}}}{{*}}{{{label}}} & ', 1)
     rows += block + ['\\midrule']
 rows = rows[:-1]
 open(os.path.join(OUT, 'runs_rows.tex'), 'w').write('\n'.join(rows) + '\n')
 
-# ---- control: fixed chart with the cap of CorrelationAdam
+# ---- control: fixed chart with the cap of BALM
 CAP = [('seq', 'smnist', 'sMNIST', '1e-2'), ('seq', 'psmnist', 'pMNIST', '1e-2'), ('seq', 'psfmnist', 'pFMNIST', '1e-2'),
        ('ucr', 'UWaveGestureLibraryAll', 'UWave', '1e-3')]
 rows = []
@@ -109,8 +107,8 @@ for i, (g, task, label, lr) in enumerate(CAP):
         return max(rs, key=lambda r: r['val'])['test']
     a, c, o = test_of('chart', lr), test_of('chart_cap'), test_of('ours_noT')
     fmt = lambda v: '\\emph{running}' if v is None else f'${v:.2f}$'
-    z = '\\rowcolor{zebrabg}' if i % 2 else '\\rowcolor{otherbg}'
-    rows.append(f'{z}{label} & {lr_tex(float(lr))} & {fmt(a)} & {fmt(c)} & \\cellcolor{{oursbg}}{fmt(o)}\\\\')
+    z = '\\rowcolor{otherbg}'   # all rows white; both chart columns at the step size lr
+    rows.append(f'{z}{label} & {fmt(a)} & {fmt(c)} & \\cellcolor{{oursbg}}{fmt(o)}\\\\')
     if None not in (a, c, o):
         print(f'cap control {label}: uncapped - capped {a - c:.2f}, ours - capped {o - c:.2f}')
 open(os.path.join(OUT, 'chartcap_rows.tex'), 'w').write('\n'.join(rows) + '\n')

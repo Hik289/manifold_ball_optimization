@@ -7,7 +7,7 @@ COL = 3.25      # ICML column width (in)
 FULL = 6.75     # ICML text width (in)
 
 NAME = {
-    'ours': 'CorrelationAdam (ours)',
+    'ours': 'BALM (ours)',
     'proj': 'Projected Adam',
     'sn': 'Spectral normalization',
     'chart': 'Fixed exponential chart',

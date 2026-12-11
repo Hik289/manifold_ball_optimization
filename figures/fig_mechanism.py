@@ -1,6 +1,6 @@
 """Figure 5: memory coordinate mu_med = artanh(sigma_med) of the median singular value of the recurrent weight
 during training on the two benchmarks with the largest gains (sMNIST and UWave), for the run of each
-constrained method reported in Table 2. Dots: the epoch selected for Table 2. Dashed: the cap of CorrelationAdam.
+constrained method reported in Table 2. Dots: the epoch selected for Table 2. Dashed: the cap of BALM.
 Unconstrained Adam is omitted: its weights became non-finite within 100 epochs on both benchmarks.
 Prints the coordinate at the selected epochs (quoted in Section 5.3)."""
 import glob, json
@@ -10,7 +10,7 @@ from style import setup, COLOR, MPL_NAME, COL, panel_label, fit_and_save
 from paths import results_path
 setup()
 MAIN = [('proj', 'proj'), ('sn', 'sn'), ('chart', 'chart'), ('ours', 'ours_noT')]
-CAP = 7.0                                      # cap of CorrelationAdam
+CAP = 7.0                                      # cap of BALM
 PANELS = [('seq', 'smnist', '(a) sMNIST'), ('ucr', 'UWaveGestureLibraryAll', '(b) UWave')]
 
 

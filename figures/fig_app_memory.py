@@ -1,7 +1,7 @@
 """Appendix figure: memory coordinates mu_i = artanh(sigma_i) of the recurrent weight during training on all five
 benchmarks of Table 2 (largest, tenth largest and median singular value), for the run of each constrained method
 reported there. Conventions of fig_mechanism.py: log epoch axis, red band where sigma_i rounds to one in single
-precision (such values are drawn inside the band), dotted line at the cap of CorrelationAdam.
+precision (such values are drawn inside the band), dotted line at the cap of BALM.
 Prints every number quoted in the appendix text about these curves."""
 import glob, json
 import numpy as np
@@ -16,7 +16,7 @@ ROWS = [('smax', 'Largest $\\mu_i$'), ('s10', 'Tenth largest $\\mu_i$'), ('smed'
 MAIN = [('proj', 'proj'), ('sn', 'sn'), ('chart', 'chart'), ('ours', 'ours_noT')]
 TOP = 9.8                                      # top of the plotted range
 ROUND = np.arctanh(1 - 2.0 ** -24)             # above this, sigma rounds to one in single precision (about 8.7)
-CAP = 7.0                                      # cap of CorrelationAdam
+CAP = 7.0                                      # cap of BALM
 CLIP = np.arctanh(1 - 1e-6)                    # clipping level c = 1 - 1e-6 of projection and spectral normalization
 
 
@@ -82,7 +82,7 @@ for g, t, title in PANELS:
                   f'| band @ {first(ep, band)} ({int(band.sum())}/{len(s_)}, stays {stay}), max sigma {s_.max():.9f} '
                   f'| largest change {d[jj]:+.2f} ({ep[jj]}->{ep[jj + 1]})')
 top = max((raw([x[k] for x in runs[(t, 'ours')]['log']]).max(), title, k) for g, t, title in PANELS for k, _ in ROWS)
-print(f'== CorrelationAdam: largest coordinate over all runs and evaluations {top[0]:.4f} ({top[1]}, {top[2]}); cap {CAP}, '
+print(f'== BALM: largest coordinate over all runs and evaluations {top[0]:.4f} ({top[1]}, {top[2]}); cap {CAP}, '
       f'tanh(cap) = {np.tanh(CAP):.10f} (the optimizer caps its double-precision iterate; the log holds the single-precision weight)')
 print('== every fixed-chart run (reported or not): first epoch at which a singular value rounds to one')
 for g, t, title in PANELS:
@@ -103,7 +103,7 @@ for g, t, title in PANELS:
 print('== spectral normalization: lowest largest coordinate over the run')
 for g, t, title in PANELS:
     print(f'  {title:12s} {raw([x["smax"] for x in runs[(t, "sn")]["log"]]).min():.3f}')
-print('== CorrelationAdam around the jumps of its training loss (loss up >100x from evaluation e-10 to e): change of each'
+print('== BALM around the jumps of its training loss (loss up >100x from evaluation e-10 to e): change of each'
       ' coordinate from e-10 to e and from e-10 to e+10, its range between consecutive jumps, and the largest change'
       ' between two evaluations after epoch 100 outside the windows [e-10, e+10]')
 gmax = []
