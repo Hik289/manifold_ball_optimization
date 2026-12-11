@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/balm_overview.png" width="100%" alt="Overview of BALM. Top: one iteration, from the contractive weight to the chart gradient, the moments in the Möbius frame, an exact geodesic step at the origin and Möbius addition back to the current point. Bottom: memory coordinates, the Möbius frame against parallel transport, and a geodesic step that stays in the ball where a Euclidean step of the same length leaves it.">
+  <img src="assets/balm_overview.png" width="100%" alt="Overview of BALM. Top: one iteration, from the contractive weight to the chart gradient, the moments in the Möbius frame, an exact geodesic step at the origin and Möbius addition back to the current point. Bottom: memory coordinates, the Möbius frame against parallel transport, and geodesic steps of any length that stay in the ball where a Euclidean step of the same length leaves it.">
 </p>
 
 ## 📌 At A Glance
@@ -88,9 +88,14 @@ and the memory coordinates are 1-Lipschitz, for every $`i`$
 \bigl|\log\tau_i(W_{t+1})-\log\tau_i(W_t)\bigr|\le 2h_t .
 ```
 
-The first moment lives in the Möbius frame $`\Theta_{A\to B}(X)=P_B^{1/2}P_A^{-1/2}XQ_A^{-1/2}Q_B^{1/2}`$, which is isometric,
-rotation equivariant and path independent, $`\Theta_{B\to C}\circ\Theta_{A\to B}=\Theta_{A\to C}`$. It keeps chart
-coordinates fixed, so the momentum gathered along a slow mode keeps pointing along it; a parallel-transport variant is
+The first moment lives in the Möbius frame, which carries a tangent vector at $`W`$ to $`W'`$ by
+
+```math
+\Theta_{W\to W'}(X)=P_{W'}^{1/2}P_W^{-1/2}\,X\,Q_W^{-1/2}Q_{W'}^{1/2}.
+```
+
+The frame is isometric, rotation equivariant and path independent, $`\Theta_{W'\to W''}\circ\Theta_{W\to W'}=\Theta_{W\to W''}`$.
+It keeps chart coordinates fixed, so the momentum gathered along a slow mode keeps pointing along it; a parallel-transport variant is
 available with `transport=True`.
 
 ## 📦 Repository Scope
@@ -199,7 +204,7 @@ Method keys used by the scripts and in `results/`:
 | `ours` | variant with a parallel-transported first moment |
 | `ours_elem` | `ours` with an entrywise second moment |
 | `proj` | projected Adam (singular values clipped after each step) |
-| `sn` | spectral normalization, $`W=V\min(1,c/\sigma_1(V))`$ |
+| `sn` | spectral normalization, $`W=V\min\{1,(1-10^{-6})/\sigma_1(V)\}`$ |
 | `chart` | fixed exponential chart, $`W=\mathrm{Exp}_0(V)`$ |
 | `chart_cap` | `chart` with the cap of BALM on the memory coordinates |
 | `adam` | unconstrained Adam |
