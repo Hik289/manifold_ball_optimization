@@ -131,7 +131,8 @@ python -m pip install -r requirements.txt   # experiments, figures and tests
 ```
 
 Requires Python 3.9+ and PyTorch 2.x; `pip install -e .` alone is enough for the optimizer and the Quick Start.
-Data for the experiments:
+Figure 1 (`figures/fig_method.py`, also the overview at the top) sets its text with LaTeX and needs TeX with
+dvipng; the other figures use matplotlib's own fonts. Data for the experiments:
 
 - **MNIST, Fashion-MNIST, CIFAR-10** are downloaded by torchvision into `data/` on first use.
 - **UWave** (`UWaveGestureLibraryAll` from the UCR time-series archive): place `UWaveGestureLibraryAll_TRAIN.txt` and
