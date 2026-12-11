@@ -1,6 +1,6 @@
 <div align="center">
-  <h1>BALM: Optimizing Long-Memory Models in the Geometry of Canonical Correlations</h1>
-  <p>Official code for <b>BALM</b> (ball-adaptive long-memory optimization), an adaptive optimizer that keeps weight
+  <h1>BALM: Learning Long Memories in the Geometry of Canonical Correlations</h1>
+  <p>Official code for <b>BALM</b> (boundary-aware long-memory optimization), an adaptive optimizer that keeps weight
   matrices strictly contractive by moving in the geometry of canonical correlations.</p>
   <p>
     <a href="#-method"><b>Method</b></a> &nbsp;·&nbsp;
@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/balm_overview.png" width="100%" alt="Overview of BALM. Top: one iteration, from the contractive weight to the chart gradient, the moments in the Möbius frame, an exact geodesic step at the origin and Möbius addition back to the current point. Bottom: memory coordinates, the Möbius frame against parallel transport, and geodesic steps of any length that stay in the ball where a Euclidean step of the same length leaves it.">
+  <img src="assets/balm_overview.png" width="100%" alt="Overview of BALM on an exact two-dimensional slice of the strict contractions. (a) Disks of equal geodesic radius cover equal ranges of the memory coordinate, and the rim is infinitely far. (b) One step: the gradient and the step are taken at the origin, and Möbius addition carries the step to the current iterate. (c) Around a loop, the Möbius frame keeps the momentum, while parallel transport turns it by the holonomy. (d) Geodesic steps of any length stay inside; a Euclidean step leaves.">
 </p>
 
 ## 📌 At A Glance
@@ -306,7 +306,7 @@ The 18 tests check that
 
 ```bibtex
 @misc{anonymous2027balm,
-  title  = {BALM: Optimizing Long-Memory Models
+  title  = {BALM: Learning Long Memories
             in the Geometry of Canonical Correlations},
   author = {Anonymous Authors},
   year   = {2027},

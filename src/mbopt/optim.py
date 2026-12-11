@@ -5,7 +5,7 @@ from .ball import svd_parts, exp0, mobius_add, transport_rotations, eye_like
 
 
 class BALM(torch.optim.Optimizer):
-    """BALM (ball-adaptive long-memory optimization): Adam-type moments in the Moebius chart of the
+    """BALM (boundary-aware long-memory optimization): Adam-type moments in the Moebius chart of the
     current iterate on the matrix ball {W : ||W||_2 < radius}.
 
     One step for a weight W (divided by the radius rho) with Euclidean gradient G:

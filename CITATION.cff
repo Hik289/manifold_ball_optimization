@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite the paper below."
-title: "BALM: Optimizing Long-Memory Models in the Geometry of Canonical Correlations"
+title: "BALM: Learning Long Memories in the Geometry of Canonical Correlations"
 type: software
 authors:
   - name: "Anonymous Authors"
@@ -14,7 +14,7 @@ keywords:
   - linear recurrences
 preferred-citation:
   type: generic
-  title: "BALM: Optimizing Long-Memory Models in the Geometry of Canonical Correlations"
+  title: "BALM: Learning Long Memories in the Geometry of Canonical Correlations"
   authors:
     - name: "Anonymous Authors"
   year: 2027
