@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/balm_overview.png" width="100%" alt="Overview of BALM on an exact two-dimensional slice of the strict contractions. (a) Disks of equal geodesic radius cover equal ranges of the memory coordinate, and the rim is infinitely far. (b) One step: the gradient and the step are taken at the origin, and Möbius addition carries the step to the current iterate, along an exact geodesic. (c) Around a loop, the Möbius frame keeps the momentum, while parallel transport turns it by the holonomy. (d) Geodesic steps of growing length stay inside; a Euclidean step leaves.">
+  <img src="assets/balm_overview.png" width="100%" alt="Overview of BALM on an exact two-dimensional slice of the strict contractions. (a) Disks of equal geodesic radius cover equal ranges of the memory coordinate, and the rim is infinitely far. (b) One step: the gradient and the step are taken at the origin, and Möbius addition carries the step to the current iterate. (c) Around a loop, the Möbius frame keeps the momentum, while parallel transport turns it by the holonomy. (d) Geodesic steps of any length stay inside; a Euclidean step leaves.">
 </p>
 
 ## 📌 At A Glance
