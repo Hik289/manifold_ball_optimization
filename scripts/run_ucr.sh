@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# UCR time series (the UWave column of Table 2): one dense linear recurrent layer with 64 states, 2000 epochs per
+# UCR time series (UWave): one dense linear recurrent layer with 64 states, 2000 epochs per
 # run, CPU with two threads per run. Runs every series in SERIES (default: UWaveGestureLibraryAll) and expects
 # data/ucr/<Name>/<Name>_TRAIN.txt and <Name>_TEST.txt for each of them.
 #   JOBS=12 bash scripts/run_ucr.sh

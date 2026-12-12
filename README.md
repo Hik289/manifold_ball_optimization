@@ -103,11 +103,10 @@ available with `transport=True`.
 - `src/mbopt/`: the installable package: `BALM`, the geometry of the matrix ball (square-root factors,
   $`\mathrm{Exp}_0`$ and $`\mathrm{Log}_0`$, Möbius chart and addition, invariant distance), a Riemannian heavy-ball
   method and the constraint-handling baselines (projection, spectral normalization, fixed exponential chart).
-- `experiments/`: the training scripts behind the results of the paper, the simulations and numerical checks of the
-  theory, and the per-step cost benchmark.
-- `scripts/`: shell entry points for every experiment family and for all figures and tables.
-- `figures/`: the plotting and table scripts; output goes to `figures/out/`.
-- `results/`: the raw results of every run reported in the paper, from which every figure and table is rebuilt.
+- `experiments/`: the training scripts, the simulations and numerical checks of the theory, and the per-step cost
+  benchmark.
+- `scripts/`: shell entry points for every experiment family.
+- `results/`: the raw results of every reported run.
 - `tests/`: fast checks of the geometry and of the optimizer.
 
 ## 💻 Installation
@@ -119,7 +118,7 @@ cd manifold_ball_optimization
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -e .                  # the optimizer: torch and numpy
-python -m pip install -r requirements.txt   # experiments, figures and tests
+python -m pip install -r requirements.txt   # experiments and tests
 ```
 
 Requires Python 3.9+ and PyTorch 2.x; `pip install -e .` alone is enough for the optimizer and the Quick Start.
@@ -179,14 +178,13 @@ is available in `mbopt.ball`: `exp0`, `log0`, `mobius_add`, `mobius_chart`, `dis
 All commands run from the repository root. The shell scripts set `PYTHONPATH=src`, use `$PYTHON` (default `python`),
 write new runs to `runs/`, and skip runs that have already finished.
 
-| Paper result | Command |
+| Experiment | Command |
 | :-- | :-- |
-| Theory checks and cost (Figure 2) | `bash scripts/run_theory.sh` |
-| Teacher recurrences (Figure 3, Table 3) | `bash scripts/run_teacher.sh` |
-| Pixel benchmarks (Table 2, Figures 4–5) | `bash scripts/run_pixel.sh` |
-| UWave (Table 2, Figures 4–5) | `bash scripts/run_ucr.sh` |
+| Theory checks and cost | `bash scripts/run_theory.sh` |
+| Teacher recurrences | `bash scripts/run_teacher.sh` |
+| Pixel benchmarks (MNIST, Fashion-MNIST, CIFAR-10) | `bash scripts/run_pixel.sh` |
+| UWave | `bash scripts/run_ucr.sh` |
 | Step-size pilot (pMNIST) | `bash scripts/run_stepsize_pilot.sh` |
-| All figures and tables | `bash scripts/make_figures.sh` |
 
 `JOBS` sets the number of CPU workers and `GPUS` the GPU ids, for example
 
@@ -262,18 +260,12 @@ The 18 tests check that
 │   ├── run_teacher.py          teacher recurrences (population loss in teacher_pop.py)
 │   ├── run_smnist.py           pixel-level MNIST, Fashion-MNIST, CIFAR-10
 │   ├── run_ucr.py              UCR time series
-│   ├── theory_sims.py          simulations behind Figure 2
+│   ├── theory_sims.py          simulations of three theorems
 │   ├── theory_checks.py        numerical checks of the theory
 │   ├── cost_bench.py           per-step cost of every method
 │   └── jobqueue.py             small GPU job queue
 ├── scripts/
-│   ├── run_*.sh                one entry point per experiment family
-│   └── make_figures.sh         every figure and table from results/
-├── figures/
-│   ├── fig_*.py  make_*.py     figures and tables (fig_method.py draws Figure 1)
-│   ├── claims_check.py         checks the statements on the experiments
-│   ├── readme_overview.py      assets/balm_overview.png
-│   └── paths.py  style.py      input and output folders; plot style
+│   └── run_*.sh                one entry point per experiment family
 ├── results/                    teacher/  seq/  ucr/  stepsize_pilot/  *.json
 ├── tests/
 ├── assets/
@@ -286,11 +278,6 @@ The 18 tests check that
 
 - Each JSON file in `results/` stores the arguments, the validation and test curves and the best-validation epoch of
   one run; the runs of unconstrained Adam keep the training logs that record where they diverged.
-- `scripts/make_figures.sh` writes the figures to `figures/out/`, the LaTeX tables to `figures/out/tables/`, and the
-  printed output of every script, including the numbers quoted in the paper and the checks of its claims, to
-  `figures/out/logs/`. Set `MBOPT_RESULTS=runs` to rebuild them from your own runs.
-- Figure 1 is drawn in TikZ by `figures/fig_method.py` and needs `pdflatex`; `python figures/readme_overview.py`
-  redraws the figure at the top of this page.
 - Datasets, checkpoints and new runs (`data/`, `runs/`) are not tracked.
 
 ## 🔁 Reproducibility Notes

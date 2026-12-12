@@ -15,11 +15,12 @@ venv/
 .vscode/
 *.swp
 
-# datasets, new runs, and figures and tables rebuilt by the scripts
+# datasets and new runs
 data/
 runs/
-figures/out/
 
-# the paper and its builds are not part of this repository
+# documents and archives are not part of this repository
 *.pdf
 *.zip
+*.tex
+*.bib

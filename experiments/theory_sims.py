@@ -1,6 +1,6 @@
 """Numerical checks of three theorems (no training): sign-descent separation, the gradient-descent gap,
 and the Cramer-Rao covariance of memory coordinates (Fisher's z for canonical correlations).
-Writes results/theory_sims.json, which figures/fig_theory.py plots."""
+Writes results/theory_sims.json."""
 import json, os, numpy as np
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'results', 'theory_sims.json')
 

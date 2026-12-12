@@ -1,5 +1,4 @@
-"""Numerical checks of the main-text results (no training). Writes results/theory_checks.json and the LaTeX rows
-of the appendix table of numerical checks (figures/out/tables/checks_rows.tex).
+"""Numerical checks of the main results (no training). Writes results/theory_checks.json.
 
 Every check uses the implementation in src/mbopt in double precision."""
 import json, sys, math, os, sys
@@ -143,47 +142,10 @@ for r in [0.5, 1.0, 2.0, 3.0, 4.0]:
     solver.append(dict(radius=r, measured=k, bound=bound))
 out['solver'] = dict(a=a, rows=solver)
 
-# Theorem 4.7: from the simulation of Figure 2c
+# Fisher's z for canonical correlations: M * Var(mu_i) from the simulation in results/theory_sims.json
 sims = json.load(open(os.path.join(ROOT, 'results', 'theory_sims.json')))
 vm = [r['var_mu'] for r in sims['fisher']['rows']]
 out['fisher'] = dict(min=min(vm), max=max(vm), n=len(vm))
 
 json.dump(out, open(os.path.join(ROOT, 'results', 'theory_checks.json'), 'w'), indent=1)
 print(json.dumps(out, indent=1))
-
-
-def sci(x):
-    if x == 0: return '$0$'
-    e = int(math.floor(math.log10(abs(x)))); c = x / 10 ** e
-    return f'${c:.1f}{{\\cdot}}10^{{{e}}}$'
-
-
-def one_minus(x):
-    # a value just below one, written as 1 - (gap) so that it needs no long decimal
-    g = 1 - x; e = int(math.floor(math.log10(g))); c = g / 10 ** e
-    return f'$1-{c:.1f}{{\\cdot}}10^{{{e}}}$'
-
-
-rows = [
-    (r'Thm.~\ref{thm:main-step}', r'$|d(W_t,W_{t+1})-\eta_t\fnorm{u_t}|/(\eta_t\fnorm{u_t})$, steps of length $10^{-3}$ to $10$', r'$0$', sci(out['step']['rel_err_length'])),
-    (r'Thm.~\ref{thm:main-step}', r'$\fnorm{\varphi_{W_t}(W_{t+1})-Z_t}/\fnorm{Z_t}$', r'$0$', sci(out['step']['rel_err_chart'])),
-    (r'Prop.~\ref{prop:main-frame}', r'$|g_{W'}(\Theta_{W\to W'}X,\Theta_{W\to W'}X)/g_W(X,X)-1|$', r'$0$', sci(out['frame']['isometry'])),
-    (r'Prop.~\ref{prop:main-frame}', r'relative error of $\Theta_{W'\to W''}\circ\Theta_{W\to W'}=\Theta_{W\to W''}$', r'$0$', sci(out['frame']['composition'])),
-    (r'Prop.~\ref{prop:main-frame}', r'relative error of rotation equivariance', r'$0$', sci(out['frame']['equivariance'])),
-    (r'Prop.~\ref{prop:main-reduction}', r'largest gap between $\sigma(W_t)$ and $|\tanh z_t|$ over $300$ steps', r'$0$', sci(out['reduction']['max_singular_value_gap'])),
-    (r'Thm.~\ref{thm:main-lipschitz}', r'largest ratio $\norm{\mu(W)-\mu(W')}_2/d(W,W')$', r'$\le1$', f"${out['memory']['lipschitz_max_ratio']:.2f}$"),
-    (r'Thm.~\ref{thm:main-lipschitz}', r'smallest ratio for two points of one maximal flat', r'$=1$', one_minus(out['memory']['flat_min_ratio'])),
-    (r'Cor.~\ref{cor:main-stable}', r'largest $\opnorm{W_{t+1}}$ after steps of length up to $10$', r'$<1$', one_minus(out['step']['max_norm'])),
-    (r'Cor.~\ref{cor:main-memory}', r'largest $\max_i|\Delta\log\tau_i|/(2\eta_t\fnorm{u_t})$', r'$\le1$', f"${out['memory']['step_max_ratio_tau']:.2f}$"),
-    (r'Thm.~\ref{thm:main-fisher}', r'$M\,\mathrm{Var}(\hat\mu_i)$ over $24$ canonical correlations (Figure~\ref{fig:theory}c)', r'$1$', f"${out['fisher']['min']:.2f}$ to ${out['fisher']['max']:.2f}$"),
-]
-for s in out['solver']['rows']:
-    rows.append((r'Prop.~\ref{prop:main-solver}', f"Picard steps to accuracy $10^{{-8}}\\delta_0$ for a worst-case layer at radius $r={s['radius']:g}$", f"$\\le{s['bound']}$", f"${s['measured']}$"))
-lines = []
-for i, (res, q, pred, meas) in enumerate(rows):
-    z = r'\rowcolor{otherbg}'   # all rows white
-    lines.append(f'{z}{res} & {q} & {pred} & {meas}\\\\')
-TABLES = os.path.join(ROOT, 'figures', 'out', 'tables')
-os.makedirs(TABLES, exist_ok=True)
-open(os.path.join(TABLES, 'checks_rows.tex'), 'w').write('\n'.join(lines) + '\n')
-print('\n'.join(lines))

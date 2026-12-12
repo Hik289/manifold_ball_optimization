@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pixel-level MNIST, Fashion-MNIST and CIFAR-10 (Table 2): one dense linear recurrent layer with 128 states,
+# Pixel-level MNIST, Fashion-MNIST and CIFAR-10: one dense linear recurrent layer with 128 states,
 # 2000 epochs per run. GPU jobs through experiments/jobqueue.py (JOBS_PER_GPU concurrent jobs on each GPU).
 #   GPUS=0,1 JOBS_PER_GPU=2 bash scripts/run_pixel.sh
 set -euo pipefail

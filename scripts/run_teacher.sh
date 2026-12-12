@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Teacher recurrences (Figure 3 and the appendix teacher figures and tables), exact population loss, CPU only.
+# Teacher recurrences, exact population loss, CPU only.
 # 3 mode types x 7 timescales x 6 methods x 5 step sizes = 630 runs of 2000 steps, one core each.
 #   JOBS=16 bash scripts/run_teacher.sh
 set -euo pipefail
