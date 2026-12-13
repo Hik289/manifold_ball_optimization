@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/balm_overview.png" width="100%" alt="Overview of BALM on an exact two-dimensional slice of the strict contractions. (a) Disks of equal geodesic radius cover equal ranges of the memory coordinate, and the rim is infinitely far. (b) One step: the gradient and the step are taken at the origin, and Möbius addition carries the step to the current iterate. (c) Around a loop, the Möbius frame keeps the momentum, while parallel transport turns it by the holonomy. (d) Geodesic steps of any length stay inside; a Euclidean step leaves.">
+  <img src="assets/balm_overview.png" width="100%" alt="One step of BALM (schematic), read clockwise from the current weight W_t: (1) a Möbius map recenters the weight at the origin, where the chart gradient is taken; (2) the moments are updated in the Möbius frame; (3) an exact geodesic step is taken at the origin; (4) Möbius addition returns the step to W_{t+1}, which stays strictly contractive for every step size, while a Euclidean step can leave the ball.">
 </p>
 
 ## 📌 At A Glance
@@ -40,7 +40,7 @@
 
 ## 🧩 Method
 
-The strict contractions form the **matrix ball** $`\mathcal B=\{W\in\mathbb R^{m\times n}:\lVert W\rVert_2\lt 1\}`$, a
+The strict contractions form the **matrix ball** $`\mathbb B=\{W\in\mathbb R^{m\times n}:\lVert W\rVert_2\lt 1\}`$, a
 Riemannian symmetric space. With $`P=I-WW^\top`$ and $`Q=I-W^\top W`$, its invariant metric and its Möbius addition are
 
 ```math
@@ -65,7 +65,7 @@ and $`\mu_i`$ its Fisher $`z`$-transform: from $`M`$ samples the memory coordina
 $`M^{-1}I`$ whatever their size, and a correlation close to one is as easy to estimate as a small one.
 
 One BALM step for a weight $`W_t`$ with Euclidean gradient $`G_t`$, with $`P_t,Q_t`$ computed from $`W_t`$ and
-$`N=mn`$, has the four parts of the figure: (1) chart gradient, (2) moments, (3) geodesic step at the origin and
+$`N=mn`$, follows the four steps of the figure: (1) chart gradient, (2) moments, (3) geodesic step at the origin and
 (4) Möbius addition.
 
 ```math
