@@ -23,10 +23,10 @@
 </div>
 
 <p align="center">
-  <img src="assets/balm_overview.png" width="100%" alt="One step of BALM: the current weight W_t is recentered at the origin by a Möbius map, the moments are updated in the Möbius frame, an exact geodesic step is taken at the origin, and Möbius addition returns it to W_{t+1}, which stays a strict contraction for every step size, while a Euclidean step can leave the set.">
+  <img src="assets/balm_overview.png" width="100%" alt="One step of BALM in the Möbius chart: compute the chart gradient, update the moments in the Möbius frame, take an exact geodesic step and return by Möbius addition. The new weight stays a strict contraction for every step size, while a Euclidean step can leave the set.">
 </p>
 
-<p align="center"><sub><b>Figure 1.</b> One step of BALM, clockwise from the current weight: recenter it at the origin, update the moments in the Möbius frame, take a geodesic step and return by Möbius addition. The new weight is a strict contraction for every step size; a Euclidean step can leave the set.</sub></p>
+<p align="center"><sub><b>Figure 1.</b> One step of BALM. The upper surface is the lower one, the set 𝔹 of strict contractions, recentered at the current weight; the step is an exact geodesic and stays in 𝔹 for every step size, unlike a Euclidean step.</sub></p>
 
 ## Overview
 
