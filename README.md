@@ -47,7 +47,7 @@ errors than the best constraint-handling baseline.
 ## Method
 
 **Geometry.** The strict contractions form the matrix ball $`\mathbb B=\{W\in\mathbb R^{m\times n}:\lVert W\rVert_2<1\}`$.
-With $`P=I-WW^\top`$ and $`Q=I-W^\top W`$, its invariant metric and its Möbius addition are
+With $`P=I-WW^\top`$ and $`Q=I-W^\top W`$, its invariant metric and Möbius addition are
 
 ```math
 \begin{aligned}
@@ -92,7 +92,7 @@ The first moment stays in the Möbius frame, which carries a tangent vector at $
 The frame is isometric, rotation equivariant and path independent. Unlike parallel transport, it does not rotate the
 first moment, so momentum gathered along a slow mode keeps pointing along that mode. The second moment is one scalar
 per matrix, which keeps the update rotation equivariant. A step costs two thin SVDs: 2.7 ms for a
-$`128\times128`$ weight on one CPU thread, about twice projected Adam.
+$`128\times128`$ weight on one CPU thread, about twice projected&nbsp;Adam.
 
 **Guarantees.** Each step is a geodesic of length exactly $`h_t=\eta_t\lVert u_t\rVert_F`$. With $`\tau_\star`$ the
 memory of a teacher, $`\varepsilon`$ an accuracy and $`M`$ a sample size, the main results are:
@@ -251,8 +251,8 @@ python -m pytest tests -q    # 18 tests, a few seconds on a CPU
 
 The tests check that
 
-- a step is a geodesic of the predicted length, and the Möbius chart recovers it;
-- the memory coordinates are 1-Lipschitz, and the boundary is at infinite distance;
+- a step is a geodesic of the predicted length, and the Möbius chart recovers&nbsp;it;
+- the memory coordinates are 1-Lipschitz, and the boundary is at infinite&nbsp;distance;
 - a step of length $`\delta`$ changes every timescale by at most a factor $`e^{2\delta}`$;
 - every iterate stays strictly inside the ball, in float32 and float64, under a loss that pulls it out with a large
   step;
