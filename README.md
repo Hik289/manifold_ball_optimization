@@ -34,7 +34,7 @@ Many layers behave well only while a weight matrix is a strict contraction, $`\l
 recurrent networks and state-space models stable, makes implicit layers well posed and bounds the Lipschitz constant
 of the layer. A memory of $`\tau`$ steps needs a singular value near $`1-1/\tau`$, so long memories sit at the edge of
 this set. There, Euclidean optimizers are poorly scaled: a small step can change a timescale by an arbitrary factor
-or leave the set altogether.
+or leave the set.
 
 Strict contractions are exactly the cross-correlation matrices of whitened Gaussian pairs, and their singular values
 are canonical correlations. Their invariant geometry measures each singular value by Fisher's $`z`$-transform, which
@@ -70,7 +70,7 @@ The boundary is thus infinitely far away, and from $`M`$ samples every memory co
 variance $`1/M`$: a correlation close to one is as easy to estimate as a small one.
 
 **Update.** With $`G_t`$ the Euclidean gradient at $`W_t`$, $`P_t=P_{W_t}`$, $`Q_t=Q_{W_t}`$ and $`N=mn`$, one step
-follows the four stages of Figure 1:
+runs as in Figure 1:
 
 ```math
 \begin{aligned}
@@ -114,7 +114,7 @@ double precision up to $`\tau_\star=3000`$, where projection and spectral normal
 order one, and a single step size serves every memory.
 
 <p align="center">
-  <img src="assets/balm_teacher.png" width="100%" alt="Teacher recurrences: relative error against the teacher timescale for real and oscillatory modes, relative error against the step size, and the steps needed to reach an error of 1e-3, for projected Adam, spectral normalization, the fixed exponential chart and BALM.">
+  <img src="assets/balm_teacher.png" width="100%" alt="Teacher recurrences: relative error against the teacher timescale and the step size, and steps to an error of 1e-3, for BALM and three baselines.">
 </p>
 
 <p align="center"><sub><b>Figure 2.</b> (a, b) Lowest relative error over the last 20 of 2000 steps, each method at its best step size. (c) The same error against the step size, real modes at timescale 10³. (d) Steps until the error first falls below 10⁻³. Gray band: double precision; crosses: not reached.</sub></p>
@@ -209,8 +209,7 @@ The geometry is in `mbopt.ball`, with `exp0`, `log0`, `mobius_add`, `mobius_char
 ## Reproducing the experiments
 
 Run the scripts from the repository root. Each one sets `PYTHONPATH=src`, uses `$PYTHON` (default `python`), writes
-new runs to `runs/` and skips runs that have already finished; `JOBS` sets the number of CPU workers and `GPUS` the
-GPU ids.
+new runs to `runs/` and skips finished runs; `JOBS` sets the number of CPU workers and `GPUS` the GPU ids.
 
 ```bash
 bash scripts/run_theory.sh            # checks of the theory, per-step cost
