@@ -1,0 +1,4 @@
+ep 200 loss 0.6242 val 0.6975 test 0.6956 smax 0.9900 it 300 t 212s
+ep 400 loss 0.6414 val 0.6850 test 0.6915 smax 0.9900 it 300 t 472s
+ep 500 loss 0.6321 val 0.6975 test 0.6956 smax 0.9900 it 300 t 621s
+DONE {'val_acc': 0.7475000023841858, 'val_loss': 0.6245701313018799, 'epoch': 35, 'test_acc': 0.7382352352142334, 'test_loss': 0.611341118812561}

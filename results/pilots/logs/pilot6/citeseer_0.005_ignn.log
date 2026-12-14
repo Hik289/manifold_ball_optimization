@@ -1,0 +1,14 @@
+Downloading https://github.com/kimiyoung/planetoid/raw/master/data/ind.citeseer.x
+Downloading https://github.com/kimiyoung/planetoid/raw/master/data/ind.citeseer.tx
+Downloading https://github.com/kimiyoung/planetoid/raw/master/data/ind.citeseer.allx
+Downloading https://github.com/kimiyoung/planetoid/raw/master/data/ind.citeseer.y
+Downloading https://github.com/kimiyoung/planetoid/raw/master/data/ind.citeseer.ty
+Downloading https://github.com/kimiyoung/planetoid/raw/master/data/ind.citeseer.ally
+Downloading https://github.com/kimiyoung/planetoid/raw/master/data/ind.citeseer.graph
+Downloading https://github.com/kimiyoung/planetoid/raw/master/data/ind.citeseer.test.index
+Processing...
+Done!
+ep 200 loss 0.0752 val 0.5100 test 0.5460 smax 1.2527 it 81 t 104s
+ep 400 loss 0.0026 val 0.5940 test 0.6180 smax 1.3780 it 300 t 245s
+ep 500 loss 0.0224 val 0.5080 test 0.5580 smax 1.3466 it 300 t 376s
+DONE {'val_acc': 0.6240000128746033, 'val_loss': 1.4836574792861938, 'epoch': 350, 'test_acc': 0.6220000386238098, 'test_loss': 1.3208993673324585}

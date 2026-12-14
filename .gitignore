@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+.venv/
+venv/
+
+# OS and editors
+.DS_Store
+._*
+.idea/
+.vscode/
+*.swp
+
+# datasets and new runs
+data/
+runs/
+
+# documents and archives are not part of this repository
+*.pdf
+*.zip
+*.tex
+*.bib

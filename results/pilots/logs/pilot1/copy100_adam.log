@@ -1,0 +1,2 @@
+ep 100 train 0.1734 val 0.1735 test 0.1736/0.1261 smax 3.50856 t 117s
+ep 200 train 0.1733 val 0.1736 test 0.1735/0.1265 smax 3.63284 t 250s
